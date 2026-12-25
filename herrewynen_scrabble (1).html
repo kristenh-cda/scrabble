@@ -1,0 +1,3091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Herrewynen Scrabble</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        html, body {
+            height: 100vh;
+            height: 100dvh;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top center, #f8f5ee 0%, #ebe5d8 100%);
+            color: #1c1917;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Board Grid Sizing (driven dynamically by --board-size from fitBoard()) */
+        .board-container {
+            --board-size: 340px;
+            width: var(--board-size);
+            height: var(--board-size);
+            flex-shrink: 0;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(15, minmax(0, 1fr));
+            grid-template-rows: repeat(15, minmax(0, 1fr));
+            gap: 1.5px;
+            background: linear-gradient(145deg, #214034 0%, #152b22 100%);
+            padding: 3px;
+            border-radius: 10px;
+            box-shadow: 0 12px 28px -8px rgba(15, 38, 29, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+            width: 100%;
+            height: 100%;
+        }
+
+        @media (min-width: 640px) {
+            .board-grid {
+                gap: 2px;
+                padding: 5px;
+                border-radius: 12px;
+            }
+        }
+
+        .cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 2.5px;
+            font-size: clamp(0.36rem, calc(var(--board-size) * 0.0175), 0.68rem);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            text-align: center;
+            line-height: 1;
+            cursor: pointer;
+            transition: filter 0.12s ease, transform 0.1s ease;
+            overflow: hidden;
+        }
+
+        @media (min-width: 640px) {
+            .cell {
+                border-radius: 4px;
+            }
+        }
+
+        .cell:active {
+            filter: brightness(0.92);
+        }
+
+        @media (hover: hover) {
+            .cell:hover {
+                filter: brightness(0.95);
+            }
+        }
+
+        /* Refined Modern Scrabble Board Palette */
+        .cell-normal { background-color: #dfd6c3; color: #6b6153; }
+        .cell-tw { background-color: #c94b38; color: #fff5f3; }
+        .cell-dw { background-color: #e69d91; color: #541d17; }
+        .cell-tl { background-color: #1f6493; color: #eff8ff; }
+        .cell-dl { background-color: #7ab8c7; color: #0e3345; }
+        .cell-center {
+            background-color: #e69d91;
+            color: #541d17;
+            font-size: clamp(0.5rem, calc(var(--board-size) * 0.028), 1rem);
+        }
+
+        /* Tactile Wooden Scrabble Tiles */
+        .tile {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(155deg, #fbf0d9 0%, #e6c68c 100%);
+            color: #281e15;
+            border-radius: 5px;
+            font-weight: 800;
+            box-shadow: 0 2px 0 #b0894f, 0 3px 6px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.65);
+            border: 1px solid #eed6a4;
+            cursor: pointer;
+            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease, background 0.15s ease;
+        }
+
+        .tile-board {
+            width: 97%;
+            height: 97%;
+            font-size: clamp(0.68rem, calc(var(--board-size) * 0.034), 1.45rem);
+            line-height: 1;
+            border-radius: 3px;
+            box-shadow: 0 1.5px 0 #a98249, 0 2px 4px rgba(0,0,0,0.26), inset 0 1px 0 rgba(255,255,255,0.65);
+            padding-bottom: 10%;
+            padding-right: 10%;
+        }
+
+        @media (min-width: 640px) {
+            .tile-board {
+                border-radius: 4px;
+            }
+        }
+
+        .tile-board.is-temp {
+            background: linear-gradient(155deg, #fff6df 0%, #f7d68c 100%);
+            border: 1.5px solid #d97706;
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.42), inset 0 1px 0 rgba(255,255,255,0.85);
+            z-index: 5;
+        }
+
+        .tile-board.is-temp.is-valid-word {
+            background: linear-gradient(155deg, #d1fae5 0%, #5eead4 40%, #34d399 100%);
+            border: 1.5px solid #047857;
+            color: #064e3b;
+            box-shadow: 0 2px 10px rgba(5, 150, 105, 0.5), inset 0 1px 0 rgba(255,255,255,0.8);
+        }
+
+        .tile-board.is-blank {
+            color: #0f766e;
+        }
+
+        .tile-rack {
+            flex: 0 1 50px;
+            min-width: 0;
+            max-width: 52px;
+            aspect-ratio: 1 / 1;
+            font-size: clamp(1.1rem, 4.8vw, 1.55rem);
+            border-radius: 8px;
+            padding-bottom: 2px;
+            padding-right: 3px;
+            touch-action: none;
+        }
+
+        .tile-board.is-temp {
+            touch-action: none;
+        }
+
+        .tile-rack.is-dragging-source,
+        .tile-board.is-dragging-source {
+            opacity: 0.25;
+            transform: scale(0.92);
+        }
+
+        .cell.drag-over {
+            box-shadow: inset 0 0 0 2.5px #10b981, 0 0 10px rgba(16, 185, 129, 0.55);
+            filter: brightness(1.08);
+            z-index: 8;
+        }
+
+        .tile-drag-ghost {
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(155deg, #fff7e2 0%, #f1cf8a 100%);
+            color: #281e15;
+            border-radius: 9px;
+            font-weight: 800;
+            border: 2px solid #d97706;
+            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            transform: translate(-50%, -50%) scale(1.08);
+            padding-bottom: 3px;
+            padding-right: 4px;
+            will-change: left, top;
+        }
+
+        .tile-drag-ghost .tile-score {
+            bottom: 4px;
+            right: 6px;
+            font-size: 0.68rem;
+        }
+
+        #exchange-rack .tile-rack {
+            flex: 0 0 46px;
+            width: 46px;
+            height: 46px;
+            font-size: 1.35rem;
+        }
+
+        .tile-rack.selected {
+            transform: translateY(-7px) scale(1.06);
+            box-shadow: 0 0 0 2.5px #10b981, 0 8px 14px rgba(6, 78, 59, 0.28);
+            z-index: 10;
+        }
+
+        .tile-score {
+            position: absolute;
+            bottom: 4%;
+            right: 6%;
+            font-size: clamp(0.36rem, calc(var(--board-size) * 0.015), 0.65rem);
+            font-weight: 800;
+            line-height: 1;
+            opacity: 0.85;
+            pointer-events: none;
+        }
+
+        .tile-rack .tile-score {
+            bottom: 3px;
+            right: 5px;
+            font-size: clamp(0.54rem, 1.6vw, 0.68rem);
+        }
+
+        /* Sleek Walnut Rack Holder */
+        .rack-tray {
+            background: linear-gradient(180deg, #5e3c20 0%, #432812 100%);
+            border: 1px solid rgba(255, 224, 178, 0.14);
+            border-bottom: 4px solid #2b180a;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.45), 0 6px 16px -4px rgba(0,0,0,0.28);
+            transition: box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+
+        .rack-tray.drag-over-rack {
+            border-color: #fbbf24;
+            box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.75), 0 8px 20px -4px rgba(217, 119, 6, 0.45);
+        }
+
+        /* Subtle Custom Scrollbars for Internal Panels */
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(120, 113, 108, 0.35);
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: rgba(120, 113, 108, 0.55);
+        }
+        .custom-scroll {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(120, 113, 108, 0.35) transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="shrink-0 h-12 sm:h-14 bg-gradient-to-r from-[#163127] via-[#1c3d31] to-[#163127] text-amber-50 px-3 sm:px-5 shadow-md flex items-center justify-between gap-2 border-b border-white/10 z-20">
+        <div class="flex items-center gap-2 min-w-0">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-[#f8e6c2] to-[#dfb97a] text-[#281e15] font-extrabold text-base sm:text-lg flex items-center justify-center shadow border border-amber-200/70 shrink-0">
+                S
+            </div>
+            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight truncate">Herrewynen Scrabble</h1>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button type="button" id="user-badge" onclick="openMyProfile()" title="View your profile & stats" class="hidden bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-sm p-0.5 sm:pl-1 sm:pr-2.5 sm:py-0.5 rounded-full text-xs font-medium flex items-center gap-1.5 border border-white/10 max-w-[140px] sm:max-w-[180px] transition cursor-pointer">
+                <span id="user-badge-avatar" class="shrink-0 flex items-center justify-center"></span>
+                <span id="user-badge-name" class="hidden sm:inline truncate font-semibold"></span>
+            </button>
+            <div id="tiles-left-badge" title="Tiles left in bag" class="hidden bg-black/25 text-amber-100 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border border-white/10 flex items-center gap-1 whitespace-nowrap">
+                <span class="hidden sm:inline text-amber-200/80">Tiles:</span>
+                <span class="sm:hidden text-amber-200/80" aria-hidden="true">Bag</span>
+                <span id="tiles-left" class="font-extrabold tabular-nums">100</span>
+            </div>
+            <button type="button" id="btn-back-lobby" onclick="showLobby()" class="hidden bg-amber-300/20 hover:bg-amber-300/30 active:scale-95 text-amber-100 px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-amber-200/30 transition whitespace-nowrap">
+                Lobby
+            </button>
+            <button type="button" id="btn-logout" onclick="logout()" class="hidden bg-white/10 hover:bg-white/20 active:scale-95 text-amber-50 px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border border-white/15 transition whitespace-nowrap">
+                Log Out
+            </button>
+        </div>
+    </header>
+
+    <!-- Game View (Single-Screen Adaptive Layout) -->
+    <main id="game-view" class="hidden flex-1 min-h-0 w-full max-w-6xl mx-auto p-2 sm:p-3 lg:p-4 flex-col lg:flex-row gap-2 sm:gap-3 lg:gap-4 overflow-hidden">
+        <!-- Main Board & Controls Column -->
+        <div class="flex-1 min-h-0 min-w-0 flex flex-col items-center gap-1.5 sm:gap-2 overflow-hidden">
+            <!-- Mobile Score Strip (hidden on lg+ where the sidebar displays full scoreboard) -->
+            <div class="lg:hidden shrink-0 w-full flex items-center gap-1.5">
+                <div id="scoreboard-strip-players" class="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+                    <!-- Player score pills injected by JS -->
+                </div>
+                <button type="button" onclick="openHistoryModal()" class="shrink-0 h-9 px-2.5 rounded-xl bg-white/90 hover:bg-white active:scale-95 border border-stone-200/90 shadow-sm text-xs font-bold text-stone-700 flex items-center gap-1 transition">
+                    <span>Moves</span>
+                    <span id="history-count-badge" class="bg-stone-200 text-stone-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+                </button>
+            </div>
+
+            <!-- Status & Live Score Preview Banner -->
+            <div id="status-banner" class="shrink-0 w-full bg-white/90 backdrop-blur-sm border border-stone-200/80 rounded-xl px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 shadow-sm min-h-[34px]">
+                <span id="status-text" class="font-medium text-stone-700 leading-snug text-[11px] sm:text-xs">Tap a tile on your rack, then tap a square.</span>
+                <span id="turn-preview-score" class="hidden shrink-0 bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[11px] tabular-nums whitespace-nowrap"></span>
+            </div>
+
+            <!-- Board Stage: Dynamically measured so the board fills the largest square possible with zero overflow -->
+            <div id="board-stage" class="flex-1 min-h-0 min-w-0 w-full flex items-center justify-center overflow-hidden">
+                <div id="board-container" class="board-container">
+                    <div id="board" class="board-grid">
+                        <!-- Cells injected by JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Dock: Turn label, Rack Tray & Action Row -->
+            <div id="game-bottom-dock" class="shrink-0 w-full flex flex-col gap-1.5 sm:gap-2">
+                <div class="flex items-center justify-between px-1">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="active-turn-dot" class="w-2 h-2 shrink-0 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <button type="button" id="active-player-label" onclick="openActivePlayerProfile()" class="font-bold text-stone-800 hover:text-emerald-700 hover:underline text-xs sm:text-sm truncate text-left transition">Player 1's Turn</button>
+                    </div>
+                    <button onclick="shuffleRack()" class="text-[11px] sm:text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white/80 hover:bg-white border border-stone-200/80 active:scale-95 px-2.5 py-0.5 rounded-full transition shadow-sm flex items-center gap-1">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                        <span>Shuffle</span>
+                    </button>
+                </div>
+
+                <!-- Wooden Rack -->
+                <div id="rack" class="rack-tray w-full min-h-[54px] sm:min-h-[66px] rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2 flex items-center justify-center gap-1 sm:gap-2">
+                    <!-- Rack tiles injected by JS -->
+                </div>
+
+                <!-- Single-Row Sleek Action Buttons -->
+                <div class="grid grid-cols-[1.35fr_1fr_1fr_1fr] gap-1.5 sm:gap-2">
+                    <button id="btn-play" onclick="playTurn()" class="bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm py-2.5 sm:py-3 px-2 rounded-xl shadow-md shadow-emerald-900/15 transition flex items-center justify-center gap-1">
+                        <span>Play Word</span>
+                    </button>
+                    <button onclick="recallTiles()" class="bg-white hover:bg-amber-50 active:scale-95 text-amber-800 border border-amber-200/90 font-semibold text-xs sm:text-sm py-2.5 sm:py-3 px-2 rounded-xl shadow-sm transition">
+                        Recall
+                    </button>
+                    <button onclick="openExchangeModal()" class="bg-white hover:bg-sky-50 active:scale-95 text-sky-800 border border-sky-200/90 font-semibold text-xs sm:text-sm py-2.5 sm:py-3 px-2 rounded-xl shadow-sm transition">
+                        Swap
+                    </button>
+                    <button onclick="passTurn()" class="bg-white hover:bg-stone-100 active:scale-95 text-stone-700 border border-stone-200/90 font-semibold text-xs sm:text-sm py-2.5 sm:py-3 px-2 rounded-xl shadow-sm transition">
+                        Pass
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Desktop Sidebar: Scoreboard & Internally-Scrolling Move History -->
+        <aside class="hidden lg:flex lg:w-72 xl:w-80 shrink-0 min-h-0 flex-col gap-3 overflow-hidden">
+            <!-- Scoreboard -->
+            <div class="shrink-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden">
+                <div class="bg-stone-100/80 px-4 py-2.5 border-b border-stone-200/70 flex items-center justify-between">
+                    <h2 class="font-bold text-stone-700 text-xs uppercase tracking-wider">Scoreboard</h2>
+                    <span id="round-indicator" class="text-[11px] font-semibold text-stone-500 tabular-nums">Turn 1</span>
+                </div>
+                <div id="scoreboard" class="divide-y divide-stone-100">
+                    <!-- Player score cards injected by JS -->
+                </div>
+            </div>
+
+            <!-- Move History (Scrolls internally only if needed) -->
+            <div class="flex-1 min-h-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden flex flex-col">
+                <div class="shrink-0 bg-stone-100/80 px-4 py-2.5 border-b border-stone-200/70">
+                    <h2 class="font-bold text-stone-700 text-xs uppercase tracking-wider">Move History</h2>
+                </div>
+                <div id="history-list" class="p-3 space-y-1.5 overflow-y-auto custom-scroll text-sm text-stone-600 flex-1 min-h-0">
+                    <p class="text-stone-400 italic text-center py-6 text-xs">No moves played yet.</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Auth Screen (Centered, Zero Scroll) -->
+    <section id="auth-view" class="flex-1 min-h-0 flex items-center justify-center p-4 overflow-hidden">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl max-w-sm w-full p-6 shadow-xl shadow-stone-900/10 border border-white">
+            <div class="text-center mb-5">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#f8e6c2] to-[#dfb97a] text-[#281e15] font-extrabold text-3xl flex items-center justify-center shadow-md border border-amber-200">
+                    S
+                </div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-stone-800 tracking-tight">Herrewynen Scrabble</h2>
+                <p class="text-xs sm:text-sm text-stone-500 mt-1">Sign in to view your games and play with friends.</p>
+            </div>
+
+            <div id="auth-loading" class="text-center py-6 space-y-3">
+                <div class="w-8 h-8 mx-auto rounded-full border-4 border-emerald-200 border-t-emerald-600 animate-spin"></div>
+                <p class="text-sm font-medium text-stone-500">Checking saved login...</p>
+            </div>
+
+            <div id="auth-form-container" class="hidden">
+                <div class="grid grid-cols-2 gap-1.5 p-1 bg-stone-100 rounded-xl mb-4">
+                    <button type="button" onclick="switchAuthTab('login')" id="auth-tab-login" class="py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm transition">
+                        Log In
+                    </button>
+                    <button type="button" onclick="switchAuthTab('register')" id="auth-tab-register" class="py-2 rounded-lg text-sm font-bold text-stone-500 hover:text-stone-700 transition">
+                        Create Account
+                    </button>
+                </div>
+
+                <div class="space-y-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1">Username</label>
+                        <input type="text" id="auth-username" placeholder="e.g. AlexW" maxlength="20" onkeydown="if(event.key==='Enter') handleAuthSubmit()" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-sm text-stone-800 transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-stone-500 uppercase tracking-wider mb-1">Password / PIN</label>
+                        <input type="password" id="auth-pin" placeholder="Enter a password or PIN" maxlength="24" onkeydown="if(event.key==='Enter') handleAuthSubmit()" class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 font-medium text-sm text-stone-800 transition">
+                    </div>
+                    <p id="auth-error-msg" class="text-xs font-semibold text-red-600 text-center hidden"></p>
+                    <button type="button" id="btn-auth-submit" onclick="handleAuthSubmit()" class="w-full bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md shadow-emerald-900/15 transition">
+                        Log In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Lobby Dashboard (Fits on 1 screen with tabbed mobile view & bounded internal scrolling) -->
+    <section id="lobby-view" class="hidden flex-1 min-h-0 w-full max-w-5xl mx-auto p-3 sm:p-5 flex-col gap-3 overflow-hidden">
+        <div class="shrink-0 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+                <h2 class="text-lg sm:text-2xl font-extrabold text-stone-800 tracking-tight leading-tight">Game Lobby</h2>
+                <p class="hidden sm:block text-xs sm:text-sm text-stone-500">Pick up where you left off or start a new match.</p>
+            </div>
+            <button onclick="openNewGameModal()" class="shrink-0 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-emerald-900/15 transition flex items-center gap-1.5">
+                <span>+ New Game</span>
+            </button>
+        </div>
+
+        <!-- Mobile Tab Switcher (Games | Friends) -->
+        <div class="lg:hidden shrink-0 grid grid-cols-2 gap-1 p-1 bg-stone-200/75 rounded-xl">
+            <button type="button" id="lobby-tab-games" onclick="switchLobbyTab('games')" class="py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5">
+                <span>Games</span>
+                <span id="lobby-games-badge" class="bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+            </button>
+            <button type="button" id="lobby-tab-friends" onclick="switchLobbyTab('friends')" class="py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5">
+                <span>Friends</span>
+                <span id="lobby-friends-badge" class="bg-stone-300 text-stone-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums">0</span>
+            </button>
+        </div>
+
+        <!-- Lobby Content Area -->
+        <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 gap-4 overflow-hidden">
+            <!-- Left 2 Columns: Active & Completed Games -->
+            <div id="lobby-games-panel" class="lg:col-span-2 min-h-0 flex lg:flex flex-col gap-3 overflow-y-auto custom-scroll pr-0.5">
+                <!-- Your Turn -->
+                <div class="shrink-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-emerald-200/70 overflow-hidden">
+                    <div class="bg-emerald-50/90 px-4 py-2.5 border-b border-emerald-100 flex items-center justify-between">
+                        <h3 class="font-bold text-emerald-900 text-xs uppercase tracking-wider">Your Turn</h3>
+                        <span id="your-turn-count" class="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">0</span>
+                    </div>
+                    <div id="your-turn-list" class="divide-y divide-stone-100">
+                        <p class="text-stone-400 italic text-xs sm:text-sm text-center py-5">No games waiting for your move.</p>
+                    </div>
+                </div>
+
+                <!-- Waiting for Friends -->
+                <div class="shrink-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden">
+                    <div class="bg-stone-100/80 px-4 py-2.5 border-b border-stone-200/70 flex items-center justify-between">
+                        <h3 class="font-bold text-stone-700 text-xs uppercase tracking-wider">Waiting for Friends</h3>
+                        <span id="waiting-turn-count" class="bg-stone-500 text-white text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">0</span>
+                    </div>
+                    <div id="waiting-turn-list" class="divide-y divide-stone-100">
+                        <p class="text-stone-400 italic text-xs sm:text-sm text-center py-5">No games waiting on friends.</p>
+                    </div>
+                </div>
+
+                <!-- Completed Games -->
+                <div class="shrink-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden">
+                    <div class="bg-stone-100/80 px-4 py-2.5 border-b border-stone-200/70">
+                        <h3 class="font-bold text-stone-700 text-xs uppercase tracking-wider">Completed Games</h3>
+                    </div>
+                    <div id="completed-games-list" class="divide-y divide-stone-100">
+                        <p class="text-stone-400 italic text-xs sm:text-sm text-center py-4">No completed games yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Find Friends & Friends List -->
+            <div id="lobby-friends-panel" class="hidden lg:flex min-h-0 flex-col gap-3 overflow-hidden">
+                <!-- Find Friends -->
+                <div class="shrink-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-stone-200/80 p-3.5">
+                    <h3 class="font-bold text-stone-700 text-xs uppercase tracking-wider mb-2.5">Find Friends</h3>
+                    <div class="flex gap-2 mb-2.5">
+                        <input type="text" id="friend-search-input" placeholder="Search username..." onkeydown="if(event.key==='Enter') searchUsers()" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-stone-50 border border-stone-200 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="searchUsers()" class="bg-stone-800 hover:bg-stone-900 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition shrink-0">
+                            Search
+                        </button>
+                    </div>
+                    <div id="friend-search-results" class="space-y-1.5 max-h-36 overflow-y-auto custom-scroll"></div>
+                </div>
+
+                <!-- Friends List -->
+                <div class="flex-1 min-h-0 bg-white/95 backdrop-blur-sm rounded-2xl shadow-sm border border-stone-200/80 overflow-hidden flex flex-col">
+                    <div class="shrink-0 bg-stone-100/80 px-4 py-2.5 border-b border-stone-200/70 flex items-center justify-between">
+                        <h3 class="font-bold text-stone-700 text-xs uppercase tracking-wider">Friends</h3>
+                        <span id="friends-count" class="bg-stone-200 text-stone-700 text-[11px] font-bold px-2 py-0.5 rounded-full tabular-nums">0</span>
+                    </div>
+                    <div id="friends-list" class="flex-1 min-h-0 divide-y divide-stone-100 overflow-y-auto custom-scroll">
+                        <p class="text-stone-400 italic text-xs sm:text-sm text-center py-6">Search above to add friends.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mobile Move History Modal -->
+    <div id="history-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeHistoryModal()">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[75dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="shrink-0 px-5 py-3.5 border-b border-stone-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-stone-800">Move History</h3>
+                <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold flex items-center justify-center text-sm transition">✕</button>
+            </div>
+            <div id="history-modal-list" class="flex-1 min-h-0 p-4 space-y-2 overflow-y-auto custom-scroll text-sm text-stone-600">
+                <p class="text-stone-400 italic text-center py-6 text-xs">No moves played yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Game Modal (Invite 1–3 Friends) -->
+    <div id="new-game-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeNewGameModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[85dvh] flex flex-col p-5 shadow-2xl">
+            <h2 class="text-lg font-bold text-stone-800 mb-0.5">Start a New Game</h2>
+            <p class="text-xs text-stone-500 mb-3.5">Select 1 to 3 friends to play (2–4 players total).</p>
+            <div id="new-game-friends-list" class="flex-1 min-h-0 border border-stone-200 rounded-2xl divide-y divide-stone-100 max-h-60 overflow-y-auto custom-scroll mb-3.5">
+                <!-- Checkboxes injected by JS -->
+            </div>
+            <p id="new-game-error" class="text-xs font-semibold text-red-600 mb-3 hidden"></p>
+            <div class="shrink-0 flex gap-2">
+                <button onclick="closeNewGameModal()" class="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl text-sm transition">Cancel</button>
+                <button onclick="createAsyncGame()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">Start Game</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Blank Tile Picker Modal -->
+    <div id="blank-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full max-h-[88dvh] flex flex-col p-5 shadow-2xl">
+            <h3 class="text-lg font-bold text-stone-800 mb-0.5">Choose a Letter</h3>
+            <p class="text-xs text-stone-500 mb-3.5">Pick which letter this blank tile will represent.</p>
+            <div id="blank-letters" class="grid grid-cols-6 gap-1.5 mb-4 overflow-y-auto custom-scroll"></div>
+            <button onclick="cancelBlankSelection()" class="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl transition text-sm">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Exchange Tiles Modal -->
+    <div id="exchange-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-center justify-center p-4" onclick="if(event.target===this) closeExchangeModal()">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl text-center">
+            <h3 class="text-lg font-bold text-stone-800 mb-0.5">Swap Tiles</h3>
+            <p class="text-xs text-stone-500 mb-4">Tap the tiles you want to swap for new ones from the bag. This ends your turn.</p>
+            <div id="exchange-rack" class="flex flex-wrap items-center justify-center gap-2 mb-5"></div>
+            <div class="flex gap-2">
+                <button onclick="closeExchangeModal()" class="flex-1 bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold py-2.5 rounded-xl text-sm transition">Cancel</button>
+                <button onclick="confirmExchange()" class="flex-1 bg-sky-700 hover:bg-sky-800 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">Swap Selected</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameover-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+            <h2 class="text-2xl font-extrabold text-stone-800 mb-1">Game Over!</h2>
+            <p id="winner-text" class="text-emerald-700 font-bold text-sm mb-4"></p>
+            <div id="final-scores" class="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-2 mb-5 text-left"></div>
+            <button onclick="showLobby()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow transition">
+                Back to Lobby
+            </button>
+        </div>
+    </div>
+
+    <!-- Player Profile & Stats Modal -->
+    <div id="profile-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closePlayerProfile()">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Modal Header Banner -->
+            <div class="shrink-0 bg-gradient-to-br from-[#163127] to-[#234d3e] text-amber-50 px-5 pt-4 pb-5 relative">
+                <button type="button" onclick="closePlayerProfile()" aria-label="Close profile" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center text-sm transition">✕</button>
+                <div class="flex items-center gap-4">
+                    <div class="relative shrink-0">
+                        <div id="profile-avatar-container" class="w-20 h-20 rounded-full ring-4 ring-amber-200/30 shadow-lg flex items-center justify-center overflow-hidden bg-stone-800"></div>
+                        <button type="button" id="btn-profile-camera" onclick="triggerAvatarPicker()" title="Change profile picture" aria-label="Change profile picture" class="hidden absolute -bottom-0.5 -right-0.5 w-7 h-7 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-white border-2 border-[#163127] flex items-center justify-center shadow-md transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                        </button>
+                        <input type="file" id="avatar-file-input" accept="image/*" class="hidden" onchange="handleAvatarFileChange(event)">
+                    </div>
+                    <div class="min-w-0 flex-1 pr-6">
+                        <div class="flex items-center gap-2">
+                            <h3 id="profile-name" class="text-xl font-extrabold tracking-tight truncate">Player</h3>
+                            <span id="profile-you-badge" class="hidden shrink-0 text-[10px] font-bold uppercase tracking-wider bg-amber-300 text-stone-900 px-1.5 py-0.5 rounded-full">You</span>
+                        </div>
+                        <p id="profile-handle" class="text-xs text-emerald-200/90 font-medium truncate">@player</p>
+                        <div id="profile-photo-actions" class="hidden flex items-center gap-2 mt-2.5">
+                            <button type="button" onclick="triggerAvatarPicker()" class="text-[11px] font-bold bg-white/15 hover:bg-white/25 active:scale-95 text-white px-2.5 py-1 rounded-full transition border border-white/15">
+                                Change Photo
+                            </button>
+                            <button type="button" id="btn-remove-avatar" onclick="removeAvatar()" class="hidden text-[11px] font-semibold bg-black/25 hover:bg-red-500/80 active:scale-95 text-stone-200 hover:text-white px-2.5 py-1 rounded-full transition">
+                                Remove
+                            </button>
+                        </div>
+                        <p id="profile-avatar-status" class="hidden text-[11px] font-semibold mt-1.5"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable Stats Body -->
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-3.5 bg-stone-50/70">
+                <!-- Primary Highlights -->
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-white rounded-2xl p-3 border border-emerald-200/80 shadow-sm text-center">
+                        <p class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider">Wins</p>
+                        <p id="stat-games-won" class="text-2xl font-extrabold text-stone-800 tabular-nums mt-0.5">0</p>
+                        <p id="stat-win-rate" class="text-[10px] font-semibold text-stone-400 tabular-nums">0% rate</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border border-amber-200/80 shadow-sm text-center">
+                        <p class="text-[10px] font-bold text-amber-700 uppercase tracking-wider">Avg / Word</p>
+                        <p id="stat-avg-word" class="text-2xl font-extrabold text-stone-800 tabular-nums mt-0.5">0.0</p>
+                        <p id="stat-total-words" class="text-[10px] font-semibold text-stone-400 tabular-nums">0 words</p>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border border-sky-200/80 shadow-sm text-center">
+                        <p class="text-[10px] font-bold text-sky-700 uppercase tracking-wider">Best Word</p>
+                        <p id="stat-best-word-score" class="text-2xl font-extrabold text-stone-800 tabular-nums mt-0.5">—</p>
+                        <p id="stat-best-word-text" class="text-[10px] font-bold text-sky-700 truncate">—</p>
+                    </div>
+                </div>
+
+                <!-- Detailed Stats Grid -->
+                <div class="grid grid-cols-2 gap-2 text-left">
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Games Played</p>
+                        <p id="stat-games-played" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">0</p>
+                        <p id="stat-record" class="text-[11px] font-medium text-stone-500 tabular-nums">0W • 0L</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Best Game</p>
+                        <p id="stat-best-game" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">—</p>
+                        <p id="stat-avg-game" class="text-[11px] font-medium text-stone-500 tabular-nums">Avg: —</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Avg / Move</p>
+                        <p id="stat-avg-move" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">0.0</p>
+                        <p id="stat-best-move" class="text-[11px] font-medium text-stone-500 tabular-nums">Best: —</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Longest Word</p>
+                        <p id="stat-longest-word" class="text-base font-extrabold text-stone-800 truncate mt-0.5">—</p>
+                        <p id="stat-longest-len" class="text-[11px] font-medium text-stone-500 tabular-nums">—</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Bingos (7 Tiles)</p>
+                        <p id="stat-bingos" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">0</p>
+                        <p id="stat-active-games" class="text-[11px] font-medium text-stone-500 tabular-nums">0 active</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Win Streak</p>
+                        <p id="stat-streak" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">0</p>
+                        <p id="stat-best-streak" class="text-[11px] font-medium text-stone-500 tabular-nums">Best: 0</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Total Points</p>
+                        <p id="stat-total-points" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">0</p>
+                        <p id="stat-total-moves" class="text-[11px] font-medium text-stone-500 tabular-nums">0 moves</p>
+                    </div>
+                    <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-stone-200/80 shadow-sm">
+                        <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Tiles Played</p>
+                        <p id="stat-tiles-played" class="text-base font-extrabold text-stone-800 tabular-nums mt-0.5">0</p>
+                        <p id="stat-passes-swaps" class="text-[11px] font-medium text-stone-500 tabular-nums">0 swaps • 0 passes</p>
+                    </div>
+                </div>
+
+                <p id="stat-empty-note" class="hidden text-center text-xs text-stone-400 italic py-1">Play a match to start building stats!</p>
+            </div>
+
+            <!-- Footer Actions -->
+            <div class="shrink-0 p-3.5 bg-white border-t border-stone-200/70 flex gap-2">
+                <button type="button" id="btn-profile-play" onclick="playFromProfile()" class="hidden flex-1 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+                    Start Game
+                </button>
+                <button type="button" onclick="closePlayerProfile()" class="flex-1 bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-bold py-2.5 rounded-xl text-sm transition">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, deleteDoc, onSnapshot, collection, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Cloud / Firebase Initialization ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'herrewynen-scrabble';
+        const firebaseConfig = {
+            apiKey: "AIzaSyBDclk7sEKTJ5RqXBEWxP63xbzqR9sJPwY",
+            authDomain: "herrewynen-scrabble.firebaseapp.com",
+            projectId: "herrewynen-scrabble",
+            storageBucket: "herrewynen-scrabble.firebasestorage.app",
+            messagingSenderId: "28199778955",
+            appId: "1:28199778955:web:612d3b0ef389f96fa6f28e",
+            measurementId: "G-5K63VLGPZ4"
+        };
+        let db = null;
+        let auth = null;
+        let fbUser = null;
+        let cloudInitError = null;
+        let authUnavailable = false;
+        let authReadyPromise = null;
+        const SESSION_STORAGE_KEY = 'herrewynen_scrabble_session_v1';
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function saveLocalSession(usernameKey) {
+            try {
+                localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+                    usernameKey,
+                    loggedInAt: Date.now()
+                }));
+            } catch (storageErr) {
+                console.warn("Could not save session to localStorage:", storageErr);
+            }
+        }
+
+        function loadLocalSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (storageErr) {
+                console.warn("Could not read session from localStorage:", storageErr);
+                return null;
+            }
+        }
+
+        function clearLocalSession() {
+            try {
+                localStorage.removeItem(SESSION_STORAGE_KEY);
+            } catch (storageErr) {
+                console.warn("Could not clear session from localStorage:", storageErr);
+            }
+        }
+
+        async function initCloud() {
+            if (!firebaseConfig) return;
+            let app = null;
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+            } catch (err) {
+                console.error("Firestore init error:", err);
+                cloudInitError = 'Cloud service unavailable. Check Firebase settings.';
+                return;
+            }
+
+            // Firebase Auth is optional; if Authentication or Anonymous Sign-In is not enabled,
+            // fall back gracefully to direct Firestore access with localStorage device persistence.
+            try {
+                auth = getAuth(app);
+
+                // Keep device auth identity persisted across reloads and browser restarts
+                try {
+                    await setPersistence(auth, browserLocalPersistence);
+                } catch (persistErr) {
+                    console.warn("Auth persistence unavailable:", persistErr);
+                }
+
+                if (typeof auth.authStateReady === 'function') {
+                    await auth.authStateReady();
+                }
+
+                if (auth.currentUser) {
+                    fbUser = auth.currentUser;
+                } else {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        try {
+                            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                            fbUser = cred.user;
+                        } catch (tokenErr) {
+                            console.warn("Custom token mismatch, falling back to anonymous sign-in:", tokenErr);
+                        }
+                    }
+                    if (!fbUser) {
+                        const cred = await signInAnonymously(auth);
+                        fbUser = cred.user;
+                    }
+                }
+            } catch (authErr) {
+                fbUser = null;
+                if (authErr.code === 'auth/configuration-not-found' || authErr.code === 'auth/operation-not-allowed') {
+                    authUnavailable = true;
+                    console.warn("Firebase Auth is not enabled for this project; continuing with Firestore and local device session.");
+                } else {
+                    console.warn("Firebase Auth unavailable; continuing with Firestore and local device session:", authErr);
+                }
+            }
+        }
+        authReadyPromise = initCloud();
+
+        // --- App State ---
+        let currentAccount = null; // { usernameKey, username, friends: [] }
+        let authTab = 'login';
+        let currentGameId = null;
+        let gameUnsubscribe = null;
+        let gamesListUnsubscribe = null;
+        let usersListUnsubscribe = null;
+        let myRackIdxOffset = -1;
+        let allUsersCache = [];
+        let usersByKey = new Map();
+        let allGamesCache = [];
+        let profileTargetKey = null;
+        let dragState = null;
+        let lastDragEndTime = 0;
+        let lastTileTapCell = null;
+
+        const AVATAR_COLOR_CLASSES = [
+            'bg-emerald-600 text-white',
+            'bg-sky-600 text-white',
+            'bg-amber-600 text-white',
+            'bg-rose-600 text-white',
+            'bg-indigo-600 text-white',
+            'bg-teal-600 text-white',
+            'bg-orange-600 text-white',
+            'bg-cyan-700 text-white'
+        ];
+
+        function getAvatarColorClass(key) {
+            const s = String(key || '');
+            let hash = 0;
+            for (let i = 0; i < s.length; i++) {
+                hash = ((hash << 5) - hash) + s.charCodeAt(i);
+                hash |= 0;
+            }
+            return AVATAR_COLOR_CLASSES[Math.abs(hash) % AVATAR_COLOR_CLASSES.length];
+        }
+
+        function getCachedUserAvatar(usernameKey) {
+            if (!usernameKey) return null;
+            if (currentAccount && currentAccount.usernameKey === usernameKey && currentAccount.avatar !== undefined) {
+                return currentAccount.avatar || null;
+            }
+            const cached = usersByKey.get(usernameKey);
+            return cached?.avatar || null;
+        }
+
+        function buildAvatarMarkup(usernameKey, displayName, sizeClasses = 'w-7 h-7', textClasses = 'text-xs') {
+            const safeName = String(displayName || usernameKey || '?');
+            const initial = escapeHtml(safeName.charAt(0).toUpperCase());
+            const colorClass = getAvatarColorClass(usernameKey || safeName);
+            const avatar = getCachedUserAvatar(usernameKey);
+
+            if (avatar) {
+                return `
+                    <img src="${escapeHtml(avatar)}" alt="${escapeHtml(safeName)}" class="${sizeClasses} rounded-full object-cover shrink-0 border border-black/10" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+                    <span style="display:none" class="${sizeClasses} ${textClasses} ${colorClass} rounded-full font-bold items-center justify-center shrink-0">${initial}</span>
+                `;
+            }
+            return `<span class="${sizeClasses} ${textClasses} ${colorClass} rounded-full font-bold flex items-center justify-center shrink-0">${initial}</span>`;
+        }
+
+        function updateHeaderBadge() {
+            if (!currentAccount) return;
+            const avatarEl = document.getElementById('user-badge-avatar');
+            const nameEl = document.getElementById('user-badge-name');
+            if (avatarEl) {
+                avatarEl.innerHTML = buildAvatarMarkup(currentAccount.usernameKey, currentAccount.username, 'w-6 h-6', 'text-[10px]');
+            }
+            if (nameEl) {
+                nameEl.textContent = currentAccount.username;
+            }
+        }
+
+        function subscribeToUsers() {
+            if (usersListUnsubscribe) usersListUnsubscribe();
+            usersListUnsubscribe = onSnapshot(getUsersColRef(), (snap) => {
+                const nextMap = new Map();
+                const list = [];
+                snap.forEach(d => {
+                    const data = d.data();
+                    const publicProfile = {
+                        usernameKey: data.usernameKey,
+                        username: data.username,
+                        avatar: data.avatar || null,
+                        stats: data.stats || null
+                    };
+                    nextMap.set(data.usernameKey, publicProfile);
+                    list.push(publicProfile);
+                });
+                usersByKey = nextMap;
+                allUsersCache = list;
+
+                if (currentAccount && nextMap.has(currentAccount.usernameKey)) {
+                    const mine = nextMap.get(currentAccount.usernameKey);
+                    currentAccount.avatar = mine.avatar || null;
+                    updateHeaderBadge();
+                }
+
+                renderFriendsList();
+                if (currentGameId && players.length > 0) {
+                    renderScoreboard();
+                    renderHistory();
+                }
+                refreshOpenProfileModal();
+            }, (err) => console.error("Users sync error:", err));
+        }
+
+        // --- Profile Picture Upload & Management ---
+        window.triggerAvatarPicker = function() {
+            const input = document.getElementById('avatar-file-input');
+            if (input) {
+                input.value = '';
+                input.click();
+            }
+        };
+
+        function setAvatarStatus(msg, tone = 'info') {
+            const el = document.getElementById('profile-avatar-status');
+            if (!el) return;
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            el.textContent = msg;
+            el.className = tone === 'error'
+                ? 'text-[11px] font-semibold mt-1.5 text-red-300'
+                : (tone === 'success' ? 'text-[11px] font-semibold mt-1.5 text-emerald-300' : 'text-[11px] font-semibold mt-1.5 text-amber-200');
+            el.classList.remove('hidden');
+        }
+
+        function compressImageToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onerror = () => reject(new Error('Could not read the selected image.'));
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('That file could not be loaded as an image.'));
+                    img.onload = () => {
+                        const size = 160;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = size;
+                        canvas.height = size;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#f5f5f4';
+                        ctx.fillRect(0, 0, size, size);
+
+                        // Center-crop to a square so photos look sharp in circular avatars
+                        const srcSize = Math.min(img.width, img.height);
+                        const sx = (img.width - srcSize) / 2;
+                        const sy = (img.height - srcSize) / 2;
+                        ctx.drawImage(img, sx, sy, srcSize, srcSize, 0, 0, size, size);
+
+                        let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                        if (dataUrl.length > 75000) {
+                            dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+                        }
+                        if (dataUrl.length > 150000) {
+                            reject(new Error('Image is still too large after resizing. Try a smaller photo.'));
+                            return;
+                        }
+                        resolve(dataUrl);
+                    };
+                    img.src = reader.result;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        window.handleAvatarFileChange = async function(event) {
+            const file = event?.target?.files?.[0];
+            if (!file || !currentAccount || !db) return;
+            if (!file.type || !file.type.startsWith('image/')) {
+                setAvatarStatus('Please choose a valid image file.', 'error');
+                return;
+            }
+            setAvatarStatus('Saving photo...', 'info');
+            try {
+                const dataUrl = await compressImageToDataUrl(file);
+                await updateDoc(getUserDocRef(currentAccount.usernameKey), { avatar: dataUrl });
+                currentAccount.avatar = dataUrl;
+                const existing = usersByKey.get(currentAccount.usernameKey) || {
+                    usernameKey: currentAccount.usernameKey,
+                    username: currentAccount.username,
+                    stats: null
+                };
+                usersByKey.set(currentAccount.usernameKey, { ...existing, avatar: dataUrl });
+                updateHeaderBadge();
+                renderFriendsList();
+                if (currentGameId && players.length > 0) renderScoreboard();
+                refreshOpenProfileModal();
+                setAvatarStatus('Profile picture updated!', 'success');
+            } catch (err) {
+                console.error('Avatar upload failed:', err);
+                setAvatarStatus(err.message || 'Could not save profile picture.', 'error');
+            }
+        };
+
+        window.removeAvatar = async function() {
+            if (!currentAccount || !db) return;
+            setAvatarStatus('Removing photo...', 'info');
+            try {
+                await updateDoc(getUserDocRef(currentAccount.usernameKey), { avatar: null });
+                currentAccount.avatar = null;
+                const existing = usersByKey.get(currentAccount.usernameKey);
+                if (existing) usersByKey.set(currentAccount.usernameKey, { ...existing, avatar: null });
+                updateHeaderBadge();
+                renderFriendsList();
+                if (currentGameId && players.length > 0) renderScoreboard();
+                refreshOpenProfileModal();
+                setAvatarStatus('Profile picture removed.', 'success');
+            } catch (err) {
+                console.error('Remove avatar failed:', err);
+                setAvatarStatus('Could not remove photo.', 'error');
+            }
+        };
+
+        // --- Player Stats Computation & Modal ---
+        function computePlayerStatsFromGames(usernameKey, displayName, gamesList) {
+            const safeName = String(displayName || usernameKey || '');
+            let gamesPlayed = 0;
+            let gamesWon = 0;
+            let gamesLost = 0;
+            let gamesTied = 0;
+            let activeGames = 0;
+            let totalGamePoints = 0;
+            let highestGameScore = null;
+            let totalWords = 0;
+            let totalWordPoints = 0;
+            let bestWord = { word: '', score: -1 };
+            let totalMoves = 0;
+            let totalMovePoints = 0;
+            let bestMove = { score: -1, detail: '' };
+            let longestWord = '';
+            let bingos = 0;
+            let totalTilesPlayed = 0;
+            let passes = 0;
+            let swaps = 0;
+            let currentStreak = 0;
+            let bestStreak = 0;
+
+            const matchingGames = (gamesList || [])
+                .filter(g => Array.isArray(g.playerKeys) && g.playerKeys.includes(usernameKey))
+                .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+
+            matchingGames.forEach(g => {
+                const me = (g.players || []).find(p => p.usernameKey === usernameKey);
+                if (g.status === 'gameover' && me) {
+                    gamesPlayed++;
+                    const myScore = Number(me.score ?? 0);
+                    totalGamePoints += myScore;
+                    if (highestGameScore === null || myScore > highestGameScore) {
+                        highestGameScore = myScore;
+                    }
+                    const maxScore = Math.max(...g.players.map(p => Number(p.score ?? 0)));
+                    const winnersCount = g.players.filter(p => Number(p.score ?? 0) === maxScore).length;
+                    if (myScore === maxScore && winnersCount === 1) {
+                        gamesWon++;
+                        currentStreak++;
+                        if (currentStreak > bestStreak) bestStreak = currentStreak;
+                    } else if (myScore === maxScore && winnersCount > 1) {
+                        gamesTied++;
+                        currentStreak = 0;
+                    } else {
+                        gamesLost++;
+                        currentStreak = 0;
+                    }
+                } else if (g.status === 'playing') {
+                    activeGames++;
+                }
+
+                (g.history || []).forEach(entry => {
+                    const entryKey = entry.playerKey || normalizeUsername(entry.player || '');
+                    const isMine = entryKey === usernameKey || (safeName && entry.player === safeName);
+                    if (!isMine) return;
+
+                    const detail = String(entry.detail || '');
+                    if (entry.points === null || entry.points === undefined || typeof entry.points !== 'number') {
+                        if (/passed turn/i.test(detail)) passes++;
+                        else if (/^swapped/i.test(detail)) swaps++;
+                        return;
+                    }
+
+                    totalMoves++;
+                    totalMovePoints += entry.points;
+                    if (entry.points > bestMove.score) {
+                        bestMove = { score: entry.points, detail };
+                    }
+
+                    if (Array.isArray(entry.words) && entry.words.length > 0) {
+                        if (entry.isBingo) bingos++;
+                        if (typeof entry.tilesPlaced === 'number') totalTilesPlayed += entry.tilesPlaced;
+                        entry.words.forEach(w => {
+                            const wText = String(w.word || '').toUpperCase();
+                            const wScore = Number(w.score ?? 0);
+                            if (!wText) return;
+                            totalWords++;
+                            totalWordPoints += wScore;
+                            if (wScore > bestWord.score) {
+                                bestWord = { word: wText, score: wScore };
+                            }
+                            if (wText.length > longestWord.length) {
+                                longestWord = wText;
+                            }
+                        });
+                    } else {
+                        // Legacy history entry compatibility (before per-word metadata was stored)
+                        const isBingoLegacy = /\(BINGO!\)/i.test(detail);
+                        if (isBingoLegacy) bingos++;
+                        const cleaned = detail.replace(/\(BINGO!\)/gi, '');
+                        const parsedWords = cleaned.split(',')
+                            .map(s => s.trim().toUpperCase())
+                            .filter(s => /^[A-Z]+$/.test(s));
+                        const basePoints = isBingoLegacy ? Math.max(0, entry.points - 50) : entry.points;
+
+                        if (parsedWords.length > 0) {
+                            totalWords += parsedWords.length;
+                            totalWordPoints += basePoints;
+                            const estScore = parsedWords.length === 1
+                                ? basePoints
+                                : Math.round(basePoints / parsedWords.length);
+                            parsedWords.forEach(wText => {
+                                if (parsedWords.length === 1 && estScore > bestWord.score) {
+                                    bestWord = { word: wText, score: estScore };
+                                } else if (bestWord.score < 0 && estScore > bestWord.score) {
+                                    bestWord = { word: wText, score: estScore };
+                                }
+                                if (wText.length > longestWord.length) {
+                                    longestWord = wText;
+                                }
+                            });
+                        }
+                    }
+                });
+            });
+
+            return {
+                gamesPlayed,
+                gamesWon,
+                gamesLost,
+                gamesTied,
+                activeGames,
+                winRate: gamesPlayed > 0 ? Math.round((gamesWon / gamesPlayed) * 100) : 0,
+                currentStreak,
+                bestStreak,
+                totalGamePoints,
+                highestGameScore,
+                avgGameScore: gamesPlayed > 0 ? Number((totalGamePoints / gamesPlayed).toFixed(1)) : null,
+                totalWords,
+                totalWordPoints,
+                avgPointsPerWord: totalWords > 0 ? Number((totalWordPoints / totalWords).toFixed(1)) : 0,
+                bestWord: bestWord.score >= 0 ? bestWord : null,
+                totalMoves,
+                totalMovePoints,
+                avgPointsPerMove: totalMoves > 0 ? Number((totalMovePoints / totalMoves).toFixed(1)) : 0,
+                bestMove: bestMove.score >= 0 ? bestMove : null,
+                longestWord,
+                bingos,
+                totalTilesPlayed,
+                passes,
+                swaps,
+                updatedAt: Date.now()
+            };
+        }
+
+        async function syncUserStatsSnapshot(usernameKey, displayName, gamesList) {
+            if (!db || !usernameKey) return;
+            try {
+                const stats = computePlayerStatsFromGames(usernameKey, displayName, gamesList || allGamesCache);
+                await updateDoc(getUserDocRef(usernameKey), { stats });
+            } catch (err) {
+                console.warn('Could not sync stats snapshot:', err);
+            }
+        }
+
+        function renderProfileModalContent(usernameKey, fallbackName = '') {
+            if (!usernameKey) return;
+            const cached = usersByKey.get(usernameKey);
+            const isMe = currentAccount && currentAccount.usernameKey === usernameKey;
+            const displayName = (isMe ? currentAccount.username : null) || cached?.username || fallbackName || usernameKey;
+            const stats = computePlayerStatsFromGames(usernameKey, displayName, allGamesCache);
+
+            document.getElementById('profile-avatar-container').innerHTML = buildAvatarMarkup(usernameKey, displayName, 'w-20 h-20', 'text-3xl');
+            document.getElementById('profile-name').textContent = displayName;
+            document.getElementById('profile-handle').textContent = `@${usernameKey}`;
+            document.getElementById('profile-you-badge').classList.toggle('hidden', !isMe);
+            document.getElementById('btn-profile-camera').classList.toggle('hidden', !isMe);
+            document.getElementById('profile-photo-actions').classList.toggle('hidden', !isMe);
+            document.getElementById('btn-remove-avatar').classList.toggle('hidden', !isMe || !getCachedUserAvatar(usernameKey));
+
+            const isFriend = !isMe && currentAccount?.friends?.some(f => f.usernameKey === usernameKey);
+            document.getElementById('btn-profile-play').classList.toggle('hidden', !isFriend);
+
+            // Primary Highlights
+            document.getElementById('stat-games-won').textContent = stats.gamesWon;
+            document.getElementById('stat-win-rate').textContent = stats.gamesPlayed > 0 ? `${stats.winRate}% win rate` : 'No finished games';
+            document.getElementById('stat-avg-word').textContent = stats.avgPointsPerWord.toFixed(1);
+            document.getElementById('stat-total-words').textContent = `${stats.totalWords} word${stats.totalWords === 1 ? '' : 's'}`;
+            document.getElementById('stat-best-word-score').textContent = stats.bestWord ? stats.bestWord.score : '—';
+            document.getElementById('stat-best-word-text').textContent = stats.bestWord ? stats.bestWord.word : '—';
+
+            // Detailed Stats
+            document.getElementById('stat-games-played').textContent = stats.gamesPlayed;
+            const recordParts = [`${stats.gamesWon}W`, `${stats.gamesLost}L`];
+            if (stats.gamesTied > 0) recordParts.push(`${stats.gamesTied}T`);
+            document.getElementById('stat-record').textContent = recordParts.join(' • ');
+
+            document.getElementById('stat-best-game').textContent = stats.highestGameScore !== null ? `${stats.highestGameScore} pts` : '—';
+            document.getElementById('stat-avg-game').textContent = stats.avgGameScore !== null ? `Avg: ${stats.avgGameScore.toFixed(1)} pts` : 'Avg: —';
+
+            document.getElementById('stat-avg-move').textContent = stats.avgPointsPerMove.toFixed(1);
+            document.getElementById('stat-best-move').textContent = stats.bestMove ? `Best: ${stats.bestMove.score} pts` : 'Best: —';
+
+            document.getElementById('stat-longest-word').textContent = stats.longestWord || '—';
+            document.getElementById('stat-longest-len').textContent = stats.longestWord ? `${stats.longestWord.length} letters` : '—';
+
+            document.getElementById('stat-bingos').textContent = stats.bingos;
+            document.getElementById('stat-active-games').textContent = `${stats.activeGames} active game${stats.activeGames === 1 ? '' : 's'}`;
+
+            document.getElementById('stat-streak').textContent = stats.currentStreak;
+            document.getElementById('stat-best-streak').textContent = `Best: ${stats.bestStreak}`;
+
+            document.getElementById('stat-total-points').textContent = stats.totalMovePoints.toLocaleString();
+            document.getElementById('stat-total-moves').textContent = `${stats.totalMoves} move${stats.totalMoves === 1 ? '' : 's'}`;
+
+            document.getElementById('stat-tiles-played').textContent = stats.totalTilesPlayed;
+            document.getElementById('stat-passes-swaps').textContent = `${stats.swaps} swap${stats.swaps === 1 ? '' : 's'} • ${stats.passes} pass${stats.passes === 1 ? '' : 'es'}`;
+
+            const hasAnyActivity = stats.gamesPlayed > 0 || stats.totalMoves > 0 || stats.activeGames > 0;
+            document.getElementById('stat-empty-note').classList.toggle('hidden', hasAnyActivity);
+        }
+
+        function refreshOpenProfileModal() {
+            const modal = document.getElementById('profile-modal');
+            if (modal && !modal.classList.contains('hidden') && profileTargetKey) {
+                renderProfileModalContent(profileTargetKey);
+            }
+        }
+
+        window.openPlayerProfile = async function(usernameKey, fallbackName = '') {
+            if (!usernameKey) return;
+            profileTargetKey = usernameKey;
+            setAvatarStatus('');
+            renderProfileModalContent(usernameKey, fallbackName);
+
+            const modal = document.getElementById('profile-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            if (db && !usersByKey.has(usernameKey)) {
+                try {
+                    const snap = await getDoc(getUserDocRef(usernameKey));
+                    if (snap.exists()) {
+                        const d = snap.data();
+                        usersByKey.set(d.usernameKey, {
+                            usernameKey: d.usernameKey,
+                            username: d.username,
+                            avatar: d.avatar || null,
+                            stats: d.stats || null
+                        });
+                        if (profileTargetKey === usernameKey) {
+                            renderProfileModalContent(usernameKey, d.username);
+                        }
+                    }
+                } catch (err) {
+                    console.warn('Could not load profile details:', err);
+                }
+            }
+        };
+
+        window.openActivePlayerProfile = function() {
+            const active = players[currentPlayerIdx];
+            if (active?.usernameKey) {
+                openPlayerProfile(active.usernameKey, active.name);
+            }
+        };
+
+        window.openMyProfile = function() {
+            if (currentAccount?.usernameKey) {
+                openPlayerProfile(currentAccount.usernameKey, currentAccount.username);
+            }
+        };
+
+        window.closePlayerProfile = function() {
+            const modal = document.getElementById('profile-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            profileTargetKey = null;
+            setAvatarStatus('');
+        };
+
+        window.playFromProfile = function() {
+            const key = profileTargetKey;
+            closePlayerProfile();
+            if (key) openNewGameModal(key);
+        };
+
+        function getUsersColRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'scrabble_users');
+        }
+        function getUserDocRef(usernameKey) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'scrabble_users', usernameKey);
+        }
+        function getGamesColRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'scrabble_games');
+        }
+        function getGameDocRef(gameId) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'scrabble_games', gameId);
+        }
+        function getSessionDocRef(uid) {
+            return doc(db, 'artifacts', appId, 'users', uid, 'session', 'active');
+        }
+
+        function normalizeUsername(u) {
+            return u.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
+        }
+
+        // --- Auth UI Logic ---
+        window.switchAuthTab = function(tab) {
+            authTab = tab;
+            const loginBtn = document.getElementById('auth-tab-login');
+            const regBtn = document.getElementById('auth-tab-register');
+            const submitBtn = document.getElementById('btn-auth-submit');
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            if (tab === 'login') {
+                loginBtn.className = 'py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm transition';
+                regBtn.className = 'py-2 rounded-lg text-sm font-bold text-stone-500 hover:text-stone-700 transition';
+                submitBtn.textContent = 'Log In';
+            } else {
+                regBtn.className = 'py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm transition';
+                loginBtn.className = 'py-2 rounded-lg text-sm font-bold text-stone-500 hover:text-stone-700 transition';
+                submitBtn.textContent = 'Create Account';
+            }
+        };
+
+        function showAuthError(msg) {
+            const el = document.getElementById('auth-error-msg');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        function showAuthForm() {
+            document.getElementById('auth-loading').classList.add('hidden');
+            document.getElementById('auth-form-container').classList.remove('hidden');
+        }
+
+        async function restoreSession() {
+            await authReadyPromise;
+            if (!db) {
+                showAuthForm();
+                if (cloudInitError) showAuthError(cloudInitError);
+                return;
+            }
+            try {
+                let savedUsernameKey = null;
+
+                // Prefer Firestore session doc when Firebase Auth is active
+                if (fbUser) {
+                    try {
+                        const sessionSnap = await getDoc(getSessionDocRef(fbUser.uid));
+                        if (sessionSnap.exists()) {
+                            savedUsernameKey = sessionSnap.data().usernameKey || null;
+                        }
+                    } catch (sessionErr) {
+                        console.warn("Could not read Firestore session doc:", sessionErr);
+                    }
+                }
+
+                // Always fall back to persistent device login stored in localStorage
+                if (!savedUsernameKey) {
+                    const localSession = loadLocalSession();
+                    if (localSession && localSession.usernameKey) {
+                        savedUsernameKey = localSession.usernameKey;
+                    }
+                }
+
+                if (savedUsernameKey) {
+                    const userSnap = await getDoc(getUserDocRef(savedUsernameKey));
+                    if (userSnap.exists()) {
+                        const data = userSnap.data();
+                        currentAccount = {
+                            usernameKey: data.usernameKey,
+                            username: data.username,
+                            friends: data.friends || [],
+                            avatar: data.avatar || null
+                        };
+                        saveLocalSession(currentAccount.usernameKey);
+                        enterLobby();
+                        return;
+                    } else {
+                        clearLocalSession();
+                    }
+                }
+            } catch (err) {
+                console.warn("Could not restore saved session:", err);
+                showAuthForm();
+                if (err.code === 'permission-denied') {
+                    showAuthError(authUnavailable
+                        ? 'Firestore blocked access (permission-denied). Enable Anonymous Sign-In in Firebase Authentication or update your Firestore Rules.'
+                        : 'Firestore blocked access (permission-denied). Check your Firestore Security Rules.');
+                }
+                return;
+            }
+            showAuthForm();
+        }
+
+        window.handleAuthSubmit = async function() {
+            await authReadyPromise;
+            if (!db) {
+                showAuthError(cloudInitError || 'Cloud service unavailable.');
+                return;
+            }
+            const rawName = document.getElementById('auth-username').value.trim();
+            const pin = document.getElementById('auth-pin').value.trim();
+            const key = normalizeUsername(rawName);
+
+            if (key.length < 3) {
+                showAuthError('Username must be at least 3 letters or numbers.');
+                return;
+            }
+            if (pin.length < 3) {
+                showAuthError('Password/PIN must be at least 3 characters.');
+                return;
+            }
+
+            try {
+                const ref = getUserDocRef(key);
+                const snap = await getDoc(ref);
+
+                if (authTab === 'register') {
+                    if (snap.exists()) {
+                        showAuthError('That username is already taken.');
+                        return;
+                    }
+                    const newUser = {
+                        usernameKey: key,
+                        username: rawName,
+                        pin: pin,
+                        friends: [],
+                        avatar: null
+                    };
+                    await setDoc(ref, newUser);
+                    currentAccount = newUser;
+                } else {
+                    if (!snap.exists()) {
+                        showAuthError('Account not found. Try creating one first.');
+                        return;
+                    }
+                    const data = snap.data();
+                    if (data.pin !== pin) {
+                        showAuthError('Incorrect password/PIN.');
+                        return;
+                    }
+                    currentAccount = {
+                        usernameKey: data.usernameKey,
+                        username: data.username,
+                        friends: data.friends || [],
+                        avatar: data.avatar || null
+                    };
+                }
+
+                // Always persist active login on this device in localStorage
+                saveLocalSession(currentAccount.usernameKey);
+
+                // Also persist inside Firestore when Firebase Auth is available
+                if (fbUser) {
+                    try {
+                        await setDoc(getSessionDocRef(fbUser.uid), {
+                            usernameKey: currentAccount.usernameKey,
+                            loggedInAt: Date.now()
+                        });
+                    } catch (sessionErr) {
+                        console.warn("Could not persist login session in Firestore:", sessionErr);
+                    }
+                }
+
+                enterLobby();
+            } catch (err) {
+                console.error(err);
+                if (err.code === 'permission-denied') {
+                    showAuthError(authUnavailable
+                        ? 'Firestore blocked access (permission-denied). Enable Anonymous Sign-In in Firebase Authentication or update your Firestore Rules.'
+                        : 'Firestore blocked access (permission-denied). Check your Firestore Security Rules.');
+                } else {
+                    showAuthError('Something went wrong. Please try again.');
+                }
+            }
+        };
+
+        window.logout = function() {
+            const uid = fbUser?.uid;
+            cleanupDragState();
+            closePlayerProfile();
+            if (gameUnsubscribe) { gameUnsubscribe(); gameUnsubscribe = null; }
+            if (gamesListUnsubscribe) { gamesListUnsubscribe(); gamesListUnsubscribe = null; }
+            if (usersListUnsubscribe) { usersListUnsubscribe(); usersListUnsubscribe = null; }
+            usersByKey.clear();
+            allGamesCache = [];
+            currentAccount = null;
+            currentGameId = null;
+            myRackIdxOffset = -1;
+            selectedRackIdx = null;
+            tempMoveValidationToken++;
+
+            clearLocalSession();
+            if (db && uid) {
+                deleteDoc(getSessionDocRef(uid)).catch(err => console.warn("Could not clear session:", err));
+            }
+
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('game-view').classList.remove('flex');
+            document.getElementById('lobby-view').classList.add('hidden');
+            document.getElementById('lobby-view').classList.remove('flex');
+            document.getElementById('auth-view').classList.remove('hidden');
+            showAuthForm();
+            document.getElementById('auth-error-msg').classList.add('hidden');
+            document.getElementById('user-badge').classList.add('hidden');
+            document.getElementById('btn-back-lobby').classList.add('hidden');
+            document.getElementById('tiles-left-badge').classList.add('hidden');
+            document.getElementById('btn-logout').classList.add('hidden');
+            document.getElementById('auth-pin').value = '';
+        };
+
+        function enterLobby() {
+            document.getElementById('auth-view').classList.add('hidden');
+            document.getElementById('user-badge').classList.remove('hidden');
+            updateHeaderBadge();
+            document.getElementById('btn-logout').classList.remove('hidden');
+            switchLobbyTab('games');
+            showLobby();
+            subscribeToUsers();
+            subscribeToLobbyGames();
+            renderFriendsList();
+        }
+
+        window.switchLobbyTab = function(tab) {
+            const gamesPanel = document.getElementById('lobby-games-panel');
+            const friendsPanel = document.getElementById('lobby-friends-panel');
+            const gamesBtn = document.getElementById('lobby-tab-games');
+            const friendsBtn = document.getElementById('lobby-tab-friends');
+            if (tab === 'games') {
+                gamesPanel.classList.remove('hidden');
+                gamesPanel.classList.add('flex');
+                friendsPanel.classList.add('hidden');
+                friendsPanel.classList.remove('flex');
+                gamesBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5';
+                friendsBtn.className = 'py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5';
+            } else {
+                friendsPanel.classList.remove('hidden');
+                friendsPanel.classList.add('flex');
+                gamesPanel.classList.add('hidden');
+                gamesPanel.classList.remove('flex');
+                friendsBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5';
+                gamesBtn.className = 'py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5';
+            }
+        };
+
+        window.openHistoryModal = function() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeHistoryModal = function() {
+            const modal = document.getElementById('history-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.showLobby = function() {
+            cleanupDragState();
+            if (gameUnsubscribe) { gameUnsubscribe(); gameUnsubscribe = null; }
+            currentGameId = null;
+            myRackIdxOffset = -1;
+            selectedRackIdx = null;
+            tempMoveValid = false;
+            tempMoveValidationToken++;
+            document.getElementById('history-modal').classList.add('hidden');
+            document.getElementById('history-modal').classList.remove('flex');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.remove('flex');
+            document.getElementById('game-view').classList.add('hidden');
+            document.getElementById('game-view').classList.remove('flex');
+            document.getElementById('lobby-view').classList.remove('hidden');
+            document.getElementById('lobby-view').classList.add('flex');
+            document.getElementById('btn-back-lobby').classList.add('hidden');
+            document.getElementById('tiles-left-badge').classList.add('hidden');
+        };
+
+        // --- Friends Search & Management ---
+        window.searchUsers = async function() {
+            const query = normalizeUsername(document.getElementById('friend-search-input').value);
+            const resultsEl = document.getElementById('friend-search-results');
+            if (!query) {
+                resultsEl.innerHTML = '';
+                return;
+            }
+            resultsEl.innerHTML = '<p class="text-xs text-stone-400 text-center">Searching...</p>';
+            try {
+                const snap = await getDocs(getUsersColRef());
+                allUsersCache = [];
+                snap.forEach(d => allUsersCache.push(d.data()));
+                const matches = allUsersCache.filter(u =>
+                    u.usernameKey !== currentAccount.usernameKey &&
+                    u.usernameKey.includes(query)
+                );
+
+                if (matches.length === 0) {
+                    resultsEl.innerHTML = '<p class="text-xs text-stone-400 text-center">No matching usernames found.</p>';
+                    return;
+                }
+
+                resultsEl.innerHTML = '';
+                matches.slice(0, 6).forEach(u => {
+                    usersByKey.set(u.usernameKey, {
+                        usernameKey: u.usernameKey,
+                        username: u.username,
+                        avatar: u.avatar || null,
+                        stats: u.stats || null
+                    });
+                    const isFriend = currentAccount.friends.some(f => f.usernameKey === u.usernameKey);
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200';
+                    row.innerHTML = `
+                        <button type="button" class="profile-trigger flex items-center gap-2 min-w-0 flex-1 text-left hover:opacity-80 transition">
+                            ${buildAvatarMarkup(u.usernameKey, u.username, 'w-7 h-7', 'text-xs')}
+                            <span class="font-bold text-stone-800 text-sm truncate hover:underline">${escapeHtml(u.username)}</span>
+                        </button>
+                        <button type="button" class="add-friend-btn shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg ${isFriend ? 'bg-stone-200 text-stone-500 cursor-default' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}" ${isFriend ? 'disabled' : ''}>
+                            ${isFriend ? 'Added' : '+ Add'}
+                        </button>
+                    `;
+                    row.querySelector('.profile-trigger').onclick = () => openPlayerProfile(u.usernameKey, u.username);
+                    if (!isFriend) {
+                        row.querySelector('.add-friend-btn').onclick = () => addFriend(u.usernameKey, u.username);
+                    }
+                    resultsEl.appendChild(row);
+                });
+            } catch (err) {
+                console.error("User search failed:", err);
+                resultsEl.innerHTML = '<p class="text-xs text-red-500 text-center">Search failed.</p>';
+            }
+        };
+
+        async function addFriend(usernameKey, username) {
+            if (currentAccount.friends.some(f => f.usernameKey === usernameKey)) return;
+            try {
+                const updatedFriends = [...currentAccount.friends, { usernameKey, username }];
+                await updateDoc(getUserDocRef(currentAccount.usernameKey), { friends: updatedFriends });
+                currentAccount.friends = updatedFriends;
+                renderFriendsList();
+                searchUsers();
+            } catch (err) {
+                console.error("Failed to add friend:", err);
+                const resultsEl = document.getElementById('friend-search-results');
+                resultsEl.innerHTML = '<p class="text-xs text-red-500 text-center">Could not add friend. Check connection or rules.</p>';
+            }
+        }
+
+        function renderFriendsList() {
+            const el = document.getElementById('friends-list');
+            const friends = currentAccount.friends || [];
+            document.getElementById('friends-count').textContent = friends.length;
+            const badge = document.getElementById('lobby-friends-badge');
+            if (badge) badge.textContent = friends.length;
+            if (friends.length === 0) {
+                el.innerHTML = '<p class="text-stone-400 italic text-xs sm:text-sm text-center py-6">Search above to add friends.</p>';
+                return;
+            }
+            el.innerHTML = '';
+            friends.forEach(f => {
+                const row = document.createElement('div');
+                row.className = 'px-4 py-3 flex items-center justify-between gap-2 text-sm';
+                row.innerHTML = `
+                    <button type="button" class="profile-trigger flex items-center gap-2.5 min-w-0 flex-1 text-left hover:opacity-85 transition">
+                        ${buildAvatarMarkup(f.usernameKey, f.username, 'w-8 h-8', 'text-xs')}
+                        <span class="font-bold text-stone-800 truncate hover:text-emerald-700 hover:underline">${escapeHtml(f.username)}</span>
+                    </button>
+                    <button type="button" class="play-friend-btn shrink-0 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg transition">
+                        Play
+                    </button>
+                `;
+                row.querySelector('.profile-trigger').onclick = () => openPlayerProfile(f.usernameKey, f.username);
+                row.querySelector('.play-friend-btn').onclick = () => openNewGameModal(f.usernameKey);
+                el.appendChild(row);
+            });
+        }
+
+        // --- Lobby Games List & Creating Games ---
+        function subscribeToLobbyGames() {
+            if (gamesListUnsubscribe) gamesListUnsubscribe();
+            gamesListUnsubscribe = onSnapshot(getGamesColRef(), (snap) => {
+                const allGames = [];
+                const myGames = [];
+                snap.forEach(d => {
+                    const g = { id: d.id, ...d.data() };
+                    allGames.push(g);
+                    if (g.playerKeys && g.playerKeys.includes(currentAccount.usernameKey)) {
+                        myGames.push(g);
+                    }
+                });
+                allGamesCache = allGames;
+                myGames.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                renderLobbyGames(myGames);
+                refreshOpenProfileModal();
+            }, (err) => console.error("Lobby sync error:", err));
+        }
+
+        function renderLobbyGames(games) {
+            const yourTurnEl = document.getElementById('your-turn-list');
+            const waitingEl = document.getElementById('waiting-turn-list');
+            const completedEl = document.getElementById('completed-games-list');
+
+            const yourTurn = games.filter(g => g.status === 'playing' && g.players[g.currentPlayerIdx]?.usernameKey === currentAccount.usernameKey);
+            const waiting = games.filter(g => g.status === 'playing' && g.players[g.currentPlayerIdx]?.usernameKey !== currentAccount.usernameKey);
+            const completed = games.filter(g => g.status === 'gameover');
+
+            document.getElementById('your-turn-count').textContent = yourTurn.length;
+            document.getElementById('waiting-turn-count').textContent = waiting.length;
+            const gamesBadge = document.getElementById('lobby-games-badge');
+            if (gamesBadge) {
+                gamesBadge.textContent = yourTurn.length;
+                gamesBadge.className = yourTurn.length > 0
+                    ? 'bg-emerald-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums'
+                    : 'bg-stone-300 text-stone-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full tabular-nums';
+            }
+
+            const buildCard = (g, badgeText, badgeClass) => {
+                const opponents = g.players.filter(p => p.usernameKey !== currentAccount.usernameKey).map(p => escapeHtml(p.username)).join(', ');
+                const me = g.players.find(p => p.usernameKey === currentAccount.usernameKey);
+                const activePlayer = g.players[g.currentPlayerIdx];
+                const card = document.createElement('div');
+                card.className = 'px-4 py-3.5 flex items-center justify-between hover:bg-stone-50 cursor-pointer transition';
+                card.innerHTML = `
+                    <div>
+                        <p class="font-bold text-stone-800 text-sm">vs. ${opponents}</p>
+                        <p class="text-xs text-stone-500 mt-0.5">Your score: <span class="font-bold text-stone-700">${me?.score ?? 0}</span> • Turn ${g.turnNumber} (${escapeHtml(activePlayer?.username)})</p>
+                    </div>
+                    <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${escapeHtml(badgeText)}</span>
+                `;
+                card.onclick = () => openGame(g.id);
+                return card;
+            };
+
+            yourTurnEl.innerHTML = yourTurn.length ? '' : '<p class="text-stone-400 italic text-sm text-center py-6">No games waiting for your move.</p>';
+            yourTurn.forEach(g => yourTurnEl.appendChild(buildCard(g, 'Play Turn', 'bg-emerald-100 text-emerald-800')));
+
+            waitingEl.innerHTML = waiting.length ? '' : '<p class="text-stone-400 italic text-sm text-center py-6">No games waiting on friends.</p>';
+            waiting.forEach(g => waitingEl.appendChild(buildCard(g, 'Waiting', 'bg-stone-200 text-stone-600')));
+
+            completedEl.innerHTML = completed.length ? '' : '<p class="text-stone-400 italic text-sm text-center py-5">No completed games yet.</p>';
+            completed.forEach(g => {
+                const sorted = [...g.players].sort((a, b) => b.score - a.score);
+                completedEl.appendChild(buildCard(g, `${sorted[0].username} Won`, 'bg-amber-100 text-amber-800'));
+            });
+        }
+
+        window.openNewGameModal = function(preselectKey = null) {
+            const listEl = document.getElementById('new-game-friends-list');
+            document.getElementById('new-game-error').classList.add('hidden');
+            const friends = currentAccount.friends || [];
+            if (friends.length === 0) {
+                listEl.innerHTML = '<p class="text-sm text-stone-400 text-center py-5">Add at least 1 friend first using Find Friends.</p>';
+            } else {
+                listEl.innerHTML = '';
+                friends.forEach(f => {
+                    const checked = preselectKey === f.usernameKey ? 'checked' : '';
+                    const row = document.createElement('label');
+                    row.className = 'px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-stone-50';
+                    row.innerHTML = `
+                        <span class="font-bold text-stone-800 text-sm">${escapeHtml(f.username)}</span>
+                        <input type="checkbox" value="${escapeHtml(f.usernameKey)}" data-name="${escapeHtml(f.username)}" ${checked} class="ng-friend-cb w-5 h-5 accent-emerald-600">
+                    `;
+                    listEl.appendChild(row);
+                });
+            }
+            document.getElementById('new-game-modal').classList.remove('hidden');
+            document.getElementById('new-game-modal').classList.add('flex');
+        };
+
+        window.closeNewGameModal = function() {
+            document.getElementById('new-game-modal').classList.add('hidden');
+            document.getElementById('new-game-modal').classList.remove('flex');
+        };
+
+        window.createAsyncGame = async function() {
+            const cbs = [...document.querySelectorAll('.ng-friend-cb:checked')];
+            const errEl = document.getElementById('new-game-error');
+            if (cbs.length < 1 || cbs.length > 3) {
+                errEl.textContent = 'Please select between 1 and 3 friends.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            const freshBag = buildTileBag();
+            const gamePlayers = [
+                { usernameKey: currentAccount.usernameKey, username: currentAccount.username, name: currentAccount.username, score: 0, rack: [] },
+                ...cbs.map(cb => ({ usernameKey: cb.value, username: cb.dataset.name, name: cb.dataset.name, score: 0, rack: [] }))
+            ];
+            gamePlayers.forEach(p => {
+                for (let i = 0; i < 7; i++) {
+                    if (freshBag.length > 0) p.rack.push(freshBag.pop());
+                }
+            });
+
+            const gameId = `g_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+            const gameData = {
+                status: 'playing',
+                players: gamePlayers,
+                playerKeys: gamePlayers.map(p => p.usernameKey),
+                tileBag: freshBag,
+                currentPlayerIdx: 0,
+                boardJson: JSON.stringify(Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null))),
+                consecutivePasses: 0,
+                turnNumber: 1,
+                isFirstMove: true,
+                history: [],
+                finisherIdx: -1,
+                lastMessage: `${gamePlayers[0].name}'s turn to start!`,
+                updatedAt: Date.now()
+            };
+
+            try {
+                await setDoc(getGameDocRef(gameId), gameData);
+                closeNewGameModal();
+                openGame(gameId);
+            } catch (err) {
+                console.error("Failed to create game:", err);
+                errEl.textContent = err.code === 'permission-denied'
+                    ? 'Firestore blocked creating the game (permission-denied). Check your Firestore Rules.'
+                    : 'Could not start the game. Please try again.';
+                errEl.classList.remove('hidden');
+            }
+        };
+
+        // --- Opening & Syncing a Game ---
+        function openGame(gameId) {
+            currentGameId = gameId;
+            selectedRackIdx = null;
+            tempMoveValid = false;
+            tempMoveValidationToken++;
+            players = [];
+            document.getElementById('lobby-view').classList.add('hidden');
+            document.getElementById('lobby-view').classList.remove('flex');
+            document.getElementById('game-view').classList.remove('hidden');
+            document.getElementById('game-view').classList.add('flex');
+            document.getElementById('btn-back-lobby').classList.remove('hidden');
+            document.getElementById('tiles-left-badge').classList.remove('hidden');
+
+            // Compute exact square board dimensions once the game view is visible
+            requestAnimationFrame(() => {
+                fitBoard();
+                requestAnimationFrame(fitBoard);
+            });
+
+            if (gameUnsubscribe) gameUnsubscribe();
+            gameUnsubscribe = onSnapshot(getGameDocRef(gameId), (snap) => {
+                if (!snap.exists()) {
+                    setStatus('This game could not be found.', true);
+                    return;
+                }
+                const data = snap.data();
+
+                // Preserve locally placed temp tiles if the cloud update is still on the same active turn
+                const isSameActiveTurn = (
+                    players.length > 0 &&
+                    data.turnNumber === turnNumber &&
+                    data.currentPlayerIdx === currentPlayerIdx &&
+                    data.status === 'playing' &&
+                    myRackIdxOffset === currentPlayerIdx
+                );
+                const localTempTiles = isSameActiveTurn ? getTempTiles() : [];
+
+                players = (data.players || []).map(p => ({
+                    ...p,
+                    rack: Array.isArray(p.rack) ? p.rack.map(t => ({ ...t })) : []
+                }));
+                myRackIdxOffset = players.findIndex(p => p.usernameKey === currentAccount?.usernameKey);
+                currentPlayerIdx = data.currentPlayerIdx ?? 0;
+                tileBag = Array.isArray(data.tileBag) ? data.tileBag.map(t => ({ ...t })) : [];
+                consecutivePasses = data.consecutivePasses ?? 0;
+                turnNumber = data.turnNumber ?? 1;
+                isFirstMove = data.isFirstMove ?? true;
+                history = Array.isArray(data.history) ? [...data.history] : [];
+
+                try {
+                    board = data.boardJson
+                        ? JSON.parse(data.boardJson)
+                        : Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+                } catch (e) {
+                    console.error("Failed to parse boardJson:", e);
+                    board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+                }
+
+                // Re-apply in-progress local temp tiles if still on the same turn and cells are free
+                if (localTempTiles.length > 0 && myRackIdxOffset === currentPlayerIdx) {
+                    const me = players[myRackIdxOffset];
+                    localTempTiles.forEach(({ r, c, tile }) => {
+                        if (!board[r][c] && me) {
+                            const rackIdx = me.rack.findIndex(rt => rt.id === tile.id);
+                            if (rackIdx !== -1) {
+                                me.rack.splice(rackIdx, 1);
+                                board[r][c] = { ...tile, isTemp: true };
+                            }
+                        }
+                    });
+                }
+
+                if (data.status === 'gameover') {
+                    setStatus(data.lastMessage || 'Game Over!');
+                    showGameOverModal();
+                    requestAnimationFrame(fitBoard);
+                    return;
+                }
+
+                if (localTempTiles.length === 0) {
+                    if (data.lastMessage) {
+                        setStatus(data.lastMessage);
+                    } else if (isMyTurn()) {
+                        setStatus('Your turn! Tap a tile on your rack, then tap a square.');
+                    } else {
+                        setStatus(`Waiting for ${players[currentPlayerIdx]?.name || 'opponent'}'s turn.`);
+                    }
+                }
+
+                renderAll();
+                requestAnimationFrame(fitBoard);
+            }, (err) => {
+                console.error("Game sync error:", err);
+                setStatus('Error syncing game from cloud.', true);
+            });
+        }
+
+        function fitBoard() {
+            const stage = document.getElementById('board-stage');
+            const container = document.getElementById('board-container');
+            const statusBanner = document.getElementById('status-banner');
+            const dock = document.getElementById('game-bottom-dock');
+            if (!stage || !container) return;
+
+            const w = stage.clientWidth;
+            const h = stage.clientHeight;
+            if (w <= 0 || h <= 0) return;
+
+            // Choose the largest square that fits completely within the available stage
+            const size = Math.max(200, Math.floor(Math.min(w, h)));
+            container.style.setProperty('--board-size', `${size}px`);
+
+            // On laptops/desktops, visually align the status bar and rack dock cleanly to the board column
+            if (window.innerWidth >= 1024) {
+                const colWidth = `${Math.max(size, Math.min(w, 420))}px`;
+                if (statusBanner) statusBanner.style.maxWidth = colWidth;
+                if (dock) dock.style.maxWidth = colWidth;
+            } else {
+                if (statusBanner) statusBanner.style.maxWidth = '';
+                if (dock) dock.style.maxWidth = '';
+            }
+        }
+
+        async function syncTurnToCloud(updates) {
+            if (!currentGameId) return;
+            try {
+                await updateDoc(getGameDocRef(currentGameId), { ...updates, updatedAt: Date.now() });
+            } catch (err) {
+                console.error("Failed to sync move:", err);
+                setStatus('Error syncing move to cloud.', true);
+            }
+        }
+
+        function isMyTurn() {
+            return myRackIdxOffset !== -1 && myRackIdxOffset === currentPlayerIdx;
+        }
+
+        function getMyRackPlayer() {
+            if (myRackIdxOffset !== -1 && players[myRackIdxOffset]) {
+                return players[myRackIdxOffset];
+            }
+            return players[currentPlayerIdx] || null;
+        }
+
+        // --- Constants & Official Scrabble Data ---
+        const BOARD_SIZE = 15;
+        const CENTER = 7;
+
+        const LETTER_DISTRIBUTION = {
+            'A': { count: 9, score: 1 }, 'B': { count: 2, score: 3 }, 'C': { count: 2, score: 3 },
+            'D': { count: 4, score: 2 }, 'E': { count: 12, score: 1 }, 'F': { count: 2, score: 4 },
+            'G': { count: 3, score: 2 }, 'H': { count: 2, score: 4 }, 'I': { count: 9, score: 1 },
+            'J': { count: 1, score: 8 }, 'K': { count: 1, score: 5 }, 'L': { count: 4, score: 1 },
+            'M': { count: 2, score: 3 }, 'N': { count: 6, score: 1 }, 'O': { count: 8, score: 1 },
+            'P': { count: 2, score: 3 }, 'Q': { count: 1, score: 10 }, 'R': { count: 6, score: 1 },
+            'S': { count: 4, score: 1 }, 'T': { count: 6, score: 1 }, 'U': { count: 4, score: 1 },
+            'V': { count: 2, score: 4 }, 'W': { count: 2, score: 4 }, 'X': { count: 1, score: 8 },
+            'Y': { count: 2, score: 4 }, 'Z': { count: 1, score: 10 }, '_': { count: 2, score: 0 }
+        };
+
+        const BONUS_MAP = (() => {
+            const map = Array.from({ length: 15 }, () => Array(15).fill(''));
+            const set = (coords, type) => coords.forEach(([r, c]) => map[r][c] = type);
+
+            set([[0,0],[0,7],[0,14],[7,0],[7,14],[14,0],[14,7],[14,14]], 'TW');
+            set([
+                [1,1],[2,2],[3,3],[4,4],[1,13],[2,12],[3,11],[4,10],
+                [13,1],[12,2],[11,3],[10,4],[13,13],[12,12],[11,11],[10,10]
+            ], 'DW');
+            set([
+                [1,5],[1,9],[5,1],[5,5],[5,9],[5,13],
+                [9,1],[9,5],[9,9],[9,13],[13,5],[13,9]
+            ], 'TL');
+            set([
+                [0,3],[0,11],[2,6],[2,8],[3,0],[3,7],[3,14],[6,2],[6,6],[6,8],[6,12],
+                [7,3],[7,11],[8,2],[8,6],[8,8],[8,12],[11,0],[11,7],[11,14],[12,6],[12,8],[14,3],[14,11]
+            ], 'DL');
+            map[7][7] = 'CENTER';
+            return map;
+        })();
+
+        // --- Game State ---
+        let players = [];
+        let currentPlayerIdx = 0;
+        let tileBag = [];
+        let board = [];
+        let selectedRackIdx = null;
+        let pendingBlankPlacement = null;
+        let exchangeSelectedIndices = new Set();
+        let consecutivePasses = 0;
+        let turnNumber = 1;
+        let isFirstMove = true;
+        let history = [];
+        let tileIdCounter = 1;
+        let tempMoveValid = false;
+        let tempMoveValidationToken = 0;
+        let appInitialized = false;
+        const wordValidityCache = new Map();
+
+        async function isValidDictionaryWord(word) {
+            const w = word.toUpperCase();
+            if (wordValidityCache.has(w)) return wordValidityCache.get(w);
+            try {
+                const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w.toLowerCase())}`);
+                const valid = res.ok;
+                wordValidityCache.set(w, valid);
+                return valid;
+            } catch (err) {
+                console.error("Dictionary check failed:", err);
+                return false;
+            }
+        }
+
+        function initApp() {
+            if (appInitialized) return;
+            appInitialized = true;
+            initBlankPicker();
+            renderEmptyBoard();
+            restoreSession();
+
+            const stage = document.getElementById('board-stage');
+            if (stage && typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => fitBoard());
+                ro.observe(stage);
+            }
+            window.addEventListener('resize', fitBoard);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', fitBoard);
+            }
+        }
+
+        function initBlankPicker() {
+            const container = document.getElementById('blank-letters');
+            container.innerHTML = '';
+            'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
+                const btn = document.createElement('button');
+                btn.textContent = letter;
+                btn.className = 'h-10 rounded-lg bg-amber-100 hover:bg-amber-200 text-stone-800 font-bold border border-amber-300 transition';
+                btn.onclick = () => confirmBlankLetter(letter);
+                container.appendChild(btn);
+            });
+        }
+
+        function buildTileBag() {
+            const bag = [];
+            for (const [letter, data] of Object.entries(LETTER_DISTRIBUTION)) {
+                for (let i = 0; i < data.count; i++) {
+                    bag.push({
+                        id: tileIdCounter++,
+                        letter: letter,
+                        score: data.score,
+                        isBlank: letter === '_'
+                    });
+                }
+            }
+            for (let i = bag.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [bag[i], bag[j]] = [bag[j], bag[i]];
+            }
+            return bag;
+        }
+
+        function drawTiles(player, count) {
+            for (let i = 0; i < count; i++) {
+                if (tileBag.length === 0) break;
+                player.rack.push(tileBag.pop());
+            }
+        }
+
+        // --- Rendering ---
+        function renderAll() {
+            renderBoard();
+            renderRack();
+            renderScoreboard();
+            renderHistory();
+            document.getElementById('tiles-left').textContent = tileBag.length;
+            const roundEl = document.getElementById('round-indicator');
+            if (roundEl) roundEl.textContent = `Turn ${turnNumber}`;
+
+            const myTurn = isMyTurn();
+            const activeName = players[currentPlayerIdx]?.name || '';
+            const labelEl = document.getElementById('active-player-label');
+            const dotEl = document.getElementById('active-turn-dot');
+            const playBtn = document.getElementById('btn-play');
+            if (labelEl) labelEl.textContent = myTurn ? 'Your Turn' : (activeName ? `${activeName}'s Turn` : 'Waiting...');
+            if (dotEl) {
+                dotEl.className = myTurn
+                    ? 'w-2 h-2 shrink-0 rounded-full bg-emerald-500 animate-pulse'
+                    : 'w-2 h-2 shrink-0 rounded-full bg-stone-400';
+            }
+            if (playBtn) {
+                playBtn.style.opacity = myTurn ? '1' : '0.55';
+            }
+            updatePreviewScore();
+        }
+
+        function renderEmptyBoard() {
+            board = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(null));
+            renderBoard();
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('board');
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const cell = document.createElement('div');
+                    const bonus = BONUS_MAP[r][c];
+                    let cellClass = 'cell ';
+                    let label = '';
+
+                    if (bonus === 'TW') { cellClass += 'cell-tw'; label = 'TW'; }
+                    else if (bonus === 'DW') { cellClass += 'cell-dw'; label = 'DW'; }
+                    else if (bonus === 'TL') { cellClass += 'cell-tl'; label = 'TL'; }
+                    else if (bonus === 'DL') { cellClass += 'cell-dl'; label = 'DL'; }
+                    else if (bonus === 'CENTER') { cellClass += 'cell-center'; label = '★'; }
+                    else { cellClass += 'cell-normal'; }
+
+                    cell.className = cellClass;
+                    cell.onclick = () => onBoardCellClick(r, c);
+
+                    const tile = board[r][c];
+                    if (tile) {
+                        const tileEl = document.createElement('div');
+                        const validClass = tile.isTemp && tempMoveValid ? 'is-valid-word' : '';
+                        tileEl.className = `tile tile-board ${tile.isTemp ? 'is-temp' : ''} ${validClass} ${tile.isBlank ? 'is-blank' : ''}`;
+                        tileEl.setAttribute('draggable', 'false');
+                        tileEl.innerHTML = `
+                            <span>${escapeHtml(tile.displayLetter || tile.letter)}</span>
+                            <span class="tile-score">${tile.score > 0 ? tile.score : ''}</span>
+                        `;
+                        if (tile.isTemp) {
+                            tileEl.onclick = (e) => e.stopPropagation();
+                            attachTileDrag(tileEl, { source: 'board', r, c, tile });
+                        }
+                        cell.appendChild(tileEl);
+                    } else if (label) {
+                        cell.innerHTML = `<span>${label}</span>`;
+                    }
+
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function renderRack() {
+            const rackEl = document.getElementById('rack');
+            rackEl.innerHTML = '';
+            const player = getMyRackPlayer();
+            if (!player) return;
+
+            const canInteract = isMyTurn();
+            rackEl.style.opacity = canInteract ? '1' : '0.65';
+
+            player.rack.forEach((tile, idx) => {
+                const tileEl = document.createElement('div');
+                tileEl.className = `tile tile-rack ${selectedRackIdx === idx ? 'selected' : ''}`;
+                tileEl.setAttribute('draggable', 'false');
+                tileEl.innerHTML = `
+                    <span>${tile.isBlank ? ' ' : escapeHtml(tile.letter)}</span>
+                    <span class="tile-score">${tile.score > 0 ? tile.score : ''}</span>
+                `;
+                attachTileDrag(tileEl, { source: 'rack', rackIdx: idx, tile });
+                rackEl.appendChild(tileEl);
+            });
+        }
+
+        function renderScoreboard() {
+            const el = document.getElementById('scoreboard');
+            const stripEl = document.getElementById('scoreboard-strip-players');
+            if (el) el.innerHTML = '';
+            if (stripEl) stripEl.innerHTML = '';
+
+            players.forEach((p, idx) => {
+                const isActive = idx === currentPlayerIdx;
+                if (el) {
+                    const row = document.createElement('button');
+                    row.type = 'button';
+                    row.title = `View ${p.name}'s stats`;
+                    row.className = `w-full text-left px-4 py-2.5 flex items-center justify-between transition hover:bg-stone-50 cursor-pointer ${isActive ? 'bg-emerald-50/90 hover:bg-emerald-50 border-l-4 border-emerald-600' : ''}`;
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            ${buildAvatarMarkup(p.usernameKey, p.name, `w-8 h-8 ${isActive ? 'ring-2 ring-emerald-500' : ''}`, 'text-xs')}
+                            <div class="min-w-0">
+                                <p class="font-bold text-sm text-stone-800 truncate">${escapeHtml(p.name)}</p>
+                                <p class="text-[11px] text-stone-400 tabular-nums">${p.rack.length} tiles left</p>
+                            </div>
+                        </div>
+                        <span class="text-lg font-extrabold tabular-nums ${isActive ? 'text-emerald-700' : 'text-stone-700'}">${p.score}</span>
+                    `;
+                    row.onclick = () => openPlayerProfile(p.usernameKey, p.name);
+                    el.appendChild(row);
+                }
+                if (stripEl) {
+                    const pill = document.createElement('button');
+                    pill.type = 'button';
+                    pill.title = `View ${p.name}'s stats`;
+                    pill.className = `shrink-0 h-9 pl-1.5 pr-2.5 rounded-xl flex items-center gap-1.5 border text-xs transition shadow-sm active:scale-95 cursor-pointer ${isActive ? 'bg-emerald-600 border-emerald-700 text-white' : 'bg-white/90 border-stone-200/90 text-stone-700'}`;
+                    pill.innerHTML = `
+                        ${buildAvatarMarkup(p.usernameKey, p.name, 'w-5 h-5', 'text-[10px]')}
+                        <span class="font-semibold max-w-[68px] truncate">${escapeHtml(p.name)}</span>
+                        <span class="font-extrabold tabular-nums ${isActive ? 'text-amber-100' : 'text-stone-900'}">${p.score}</span>
+                    `;
+                    pill.onclick = () => openPlayerProfile(p.usernameKey, p.name);
+                    stripEl.appendChild(pill);
+                }
+            });
+        }
+
+        function renderHistory() {
+            const badge = document.getElementById('history-count-badge');
+            if (badge) badge.textContent = history.length;
+
+            const targets = [
+                document.getElementById('history-list'),
+                document.getElementById('history-modal-list')
+            ].filter(Boolean);
+
+            targets.forEach(el => {
+                if (history.length === 0) {
+                    el.innerHTML = '<p class="text-stone-400 italic text-center py-6 text-xs">No moves played yet.</p>';
+                    return;
+                }
+                el.innerHTML = '';
+                [...history].reverse().forEach(entry => {
+                    const entryKey = entry.playerKey || normalizeUsername(entry.player || '');
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-100 text-xs sm:text-sm';
+                    item.innerHTML = `
+                        <div class="min-w-0">
+                            <button type="button" class="hist-player-btn font-bold text-stone-800 hover:text-emerald-700 hover:underline transition">${escapeHtml(entry.player)}:</button>
+                            <span class="text-stone-600 ml-1 break-words">${escapeHtml(entry.detail)}</span>
+                        </div>
+                        ${entry.points !== null ? `<span class="shrink-0 font-bold text-emerald-700 tabular-nums">+${entry.points}</span>` : ''}
+                    `;
+                    item.querySelector('.hist-player-btn').onclick = () => openPlayerProfile(entryKey, entry.player);
+                    el.appendChild(item);
+                });
+            });
+        }
+        // --- Interaction Handlers (Tap + Pointer Drag & Drop) ---
+        function cleanupDragState() {
+            if (!dragState) return;
+            window.removeEventListener('pointermove', onTilePointerMove);
+            window.removeEventListener('pointerup', onTilePointerUp);
+            window.removeEventListener('pointercancel', onTilePointerUp);
+            if (dragState.ghostEl && dragState.ghostEl.parentNode) {
+                dragState.ghostEl.parentNode.removeChild(dragState.ghostEl);
+            }
+            if (dragState.sourceEl) {
+                dragState.sourceEl.classList.remove('is-dragging-source');
+            }
+            clearDragHighlights();
+            dragState = null;
+        }
+
+        function clearDragHighlights() {
+            document.querySelectorAll('.cell.drag-over').forEach(c => c.classList.remove('drag-over'));
+            const rackEl = document.getElementById('rack');
+            if (rackEl) rackEl.classList.remove('drag-over-rack');
+        }
+
+        function getBoardCellFromPoint(clientX, clientY) {
+            const boardEl = document.getElementById('board');
+            if (!boardEl) return null;
+            const rect = boardEl.getBoundingClientRect();
+            const styles = getComputedStyle(boardEl);
+            const padL = parseFloat(styles.paddingLeft) || 0;
+            const padR = parseFloat(styles.paddingRight) || 0;
+            const padT = parseFloat(styles.paddingTop) || 0;
+            const padB = parseFloat(styles.paddingBottom) || 0;
+            const innerW = rect.width - padL - padR;
+            const innerH = rect.height - padT - padB;
+            if (innerW <= 0 || innerH <= 0) return null;
+
+            const relX = clientX - (rect.left + padL);
+            const relY = clientY - (rect.top + padT);
+            if (relX < 0 || relY < 0 || relX >= innerW || relY >= innerH) return null;
+
+            const c = Math.floor((relX / innerW) * BOARD_SIZE);
+            const r = Math.floor((relY / innerH) * BOARD_SIZE);
+            if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) return null;
+            return { r, c };
+        }
+
+        function isPointInRack(clientX, clientY) {
+            const rackEl = document.getElementById('rack');
+            if (!rackEl) return false;
+            const rect = rackEl.getBoundingClientRect();
+            const pad = 18;
+            return (
+                clientX >= rect.left - pad &&
+                clientX <= rect.right + pad &&
+                clientY >= rect.top - pad &&
+                clientY <= rect.bottom + pad
+            );
+        }
+
+        function createDragGhost(tile, pointerX, pointerY, offsetY) {
+            const boardEl = document.getElementById('board');
+            const approxCell = boardEl ? boardEl.getBoundingClientRect().width / BOARD_SIZE : 32;
+            const size = Math.max(44, Math.min(58, Math.round(approxCell * 1.45)));
+
+            const ghost = document.createElement('div');
+            ghost.className = 'tile-drag-ghost';
+            ghost.style.width = `${size}px`;
+            ghost.style.height = `${size}px`;
+            ghost.style.fontSize = `${Math.round(size * 0.52)}px`;
+            ghost.style.left = `${pointerX}px`;
+            ghost.style.top = `${pointerY + offsetY}px`;
+            const displayChar = tile.isBlank ? (tile.displayLetter || ' ') : tile.letter;
+            ghost.innerHTML = `
+                <span>${escapeHtml(displayChar)}</span>
+                <span class="tile-score">${tile.score > 0 ? tile.score : ''}</span>
+            `;
+            document.body.appendChild(ghost);
+            return ghost;
+        }
+
+        function attachTileDrag(el, config) {
+            el.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (!isMyTurn()) {
+                    setStatus(`It's ${players[currentPlayerIdx]?.name || 'your friend'}'s turn right now.`, true);
+                    return;
+                }
+                e.stopPropagation();
+                cleanupDragState();
+
+                const offsetY = e.pointerType === 'touch' ? -46 : -8;
+                dragState = {
+                    ...config,
+                    sourceEl: el,
+                    pointerId: e.pointerId,
+                    pointerType: e.pointerType,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    offsetY,
+                    started: false,
+                    ghostEl: null
+                };
+
+                window.addEventListener('pointermove', onTilePointerMove, { passive: false });
+                window.addEventListener('pointerup', onTilePointerUp);
+                window.addEventListener('pointercancel', onTilePointerUp);
+            });
+        }
+
+        function onTilePointerMove(e) {
+            if (!dragState || e.pointerId !== dragState.pointerId) return;
+            const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+
+            if (!dragState.started) {
+                if (dist <= 6) return;
+                dragState.started = true;
+                if (dragState.source === 'rack') selectedRackIdx = null;
+                dragState.sourceEl.classList.add('is-dragging-source');
+                dragState.ghostEl = createDragGhost(dragState.tile, e.clientX, e.clientY, dragState.offsetY);
+            }
+
+            if (e.cancelable) e.preventDefault();
+            const ghostX = e.clientX;
+            const ghostY = e.clientY + dragState.offsetY;
+            if (dragState.ghostEl) {
+                dragState.ghostEl.style.left = `${ghostX}px`;
+                dragState.ghostEl.style.top = `${ghostY}px`;
+            }
+
+            clearDragHighlights();
+            const target = getBoardCellFromPoint(ghostX, ghostY);
+            if (target) {
+                const isSameOrigin = dragState.source === 'board' && target.r === dragState.r && target.c === dragState.c;
+                if (!board[target.r][target.c] || isSameOrigin) {
+                    const boardEl = document.getElementById('board');
+                    const cellEl = boardEl?.children[target.r * BOARD_SIZE + target.c];
+                    if (cellEl && !isSameOrigin) cellEl.classList.add('drag-over');
+                }
+            } else if (dragState.source === 'board' && isPointInRack(e.clientX, e.clientY)) {
+                const rackEl = document.getElementById('rack');
+                if (rackEl) rackEl.classList.add('drag-over-rack');
+            }
+        }
+
+        function onTilePointerUp(e) {
+            if (!dragState || e.pointerId !== dragState.pointerId) return;
+            const state = dragState;
+            const isUp = e.type === 'pointerup';
+            const ghostX = e.clientX;
+            const ghostY = e.clientY + state.offsetY;
+            cleanupDragState();
+
+            if (state.started) {
+                lastDragEndTime = Date.now();
+                if (!isUp) return;
+
+                const target = getBoardCellFromPoint(ghostX, ghostY);
+                if (state.source === 'rack') {
+                    if (target && !board[target.r][target.c]) {
+                        placeRackTileAt(state.rackIdx, target.r, target.c);
+                    }
+                } else if (state.source === 'board') {
+                    if (target && (target.r !== state.r || target.c !== state.c) && !board[target.r][target.c]) {
+                        moveTempTile(state.r, state.c, target.r, target.c);
+                    } else if (!target && isPointInRack(e.clientX, e.clientY)) {
+                        returnTempTileAt(state.r, state.c);
+                    }
+                }
+                return;
+            }
+
+            // Not dragged — treat as a clean tap
+            if (!isUp) return;
+            if (state.source === 'rack') {
+                onRackTileClick(state.rackIdx);
+            } else if (state.source === 'board') {
+                returnTempTileAt(state.r, state.c);
+            }
+        }
+
+        function onRackTileClick(idx) {
+            selectedRackIdx = selectedRackIdx === idx ? null : idx;
+            renderRack();
+        }
+
+        function placeRackTileAt(rackIdx, r, c) {
+            const player = getMyRackPlayer();
+            if (!player || board[r][c]) return;
+            const tile = player.rack[rackIdx];
+            if (!tile) return;
+
+            if (tile.isBlank) {
+                pendingBlankPlacement = { r, c, rackIdx };
+                selectedRackIdx = null;
+                document.getElementById('blank-modal').classList.remove('hidden');
+                document.getElementById('blank-modal').classList.add('flex');
+                return;
+            }
+
+            player.rack.splice(rackIdx, 1);
+            board[r][c] = { ...tile, isTemp: true };
+            selectedRackIdx = null;
+            setStatus('Tap "Play Word" when finished, or tap a placed tile to return it.');
+            renderAll();
+        }
+
+        function moveTempTile(fromR, fromC, toR, toC) {
+            const tile = board[fromR][fromC];
+            if (!tile || !tile.isTemp || board[toR][toC]) return;
+            board[toR][toC] = tile;
+            board[fromR][fromC] = null;
+            selectedRackIdx = null;
+            setStatus('Tap "Play Word" when finished, or tap a placed tile to return it.');
+            renderAll();
+        }
+
+        function returnTempTileAt(r, c) {
+            const existing = board[r][c];
+            const player = getMyRackPlayer();
+            if (!existing || !existing.isTemp || !player) return;
+            lastTileTapCell = { r, c, until: Date.now() + 350 };
+            player.rack.push({
+                id: existing.id,
+                letter: existing.isBlank ? '_' : existing.letter,
+                score: existing.score,
+                isBlank: existing.isBlank
+            });
+            board[r][c] = null;
+            selectedRackIdx = null;
+            setStatus('Tile returned to your rack.');
+            renderAll();
+        }
+
+        function onBoardCellClick(r, c) {
+            if (Date.now() - lastDragEndTime < 250) return;
+            if (lastTileTapCell && lastTileTapCell.r === r && lastTileTapCell.c === c && Date.now() < lastTileTapCell.until) {
+                return;
+            }
+            if (!isMyTurn()) {
+                setStatus(`Waiting for ${players[currentPlayerIdx]?.name || 'opponent'}'s turn.`, true);
+                return;
+            }
+            const existing = board[r][c];
+            const player = getMyRackPlayer();
+            if (!player) return;
+
+            // If tapping a temporary tile already placed this turn, pick it back up
+            if (existing && existing.isTemp) {
+                returnTempTileAt(r, c);
+                return;
+            }
+
+            // If cell is occupied by a permanent tile, do nothing
+            if (existing) return;
+
+            // Place selected rack tile
+            if (selectedRackIdx === null) {
+                setStatus('Drag a tile onto the board, or tap a tile first.', true);
+                return;
+            }
+
+            placeRackTileAt(selectedRackIdx, r, c);
+        }
+
+        function confirmBlankLetter(letter) {
+            if (!pendingBlankPlacement) return;
+            const { r, c, rackIdx } = pendingBlankPlacement;
+            const player = getMyRackPlayer();
+            if (!player) return;
+            const tile = player.rack.splice(rackIdx, 1)[0];
+            if (!tile) return;
+
+            board[r][c] = {
+                ...tile,
+                displayLetter: letter,
+                letter: letter,
+                score: 0,
+                isTemp: true
+            };
+
+            pendingBlankPlacement = null;
+            selectedRackIdx = null;
+            document.getElementById('blank-modal').classList.add('hidden');
+            document.getElementById('blank-modal').classList.remove('flex');
+            renderAll();
+        }
+
+        function cancelBlankSelection() {
+            pendingBlankPlacement = null;
+            document.getElementById('blank-modal').classList.add('hidden');
+            document.getElementById('blank-modal').classList.remove('flex');
+        }
+
+        function shuffleRack() {
+            const player = getMyRackPlayer();
+            if (!player) return;
+            const rack = player.rack;
+            for (let i = rack.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [rack[i], rack[j]] = [rack[j], rack[i]];
+            }
+            selectedRackIdx = null;
+            renderRack();
+        }
+
+        function recallTiles() {
+            if (!isMyTurn()) return;
+            const player = getMyRackPlayer();
+            if (!player) return;
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] && board[r][c].isTemp) {
+                        const t = board[r][c];
+                        player.rack.push({
+                            id: t.id,
+                            letter: t.isBlank ? '_' : t.letter,
+                            score: t.score,
+                            isBlank: t.isBlank
+                        });
+                        board[r][c] = null;
+                    }
+                }
+            }
+            selectedRackIdx = null;
+            setStatus('Tiles recalled to your rack.');
+            renderAll();
+        }
+
+        // --- Validation & Scoring Logic ---
+        function getTempTiles() {
+            const temps = [];
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    if (board[r][c] && board[r][c].isTemp) {
+                        temps.push({ r, c, tile: board[r][c] });
+                    }
+                }
+            }
+            return temps;
+        }
+
+        function validateAndScoreMove() {
+            const temps = getTempTiles();
+            if (temps.length === 0) return { valid: false, error: 'Place at least one tile on the board.' };
+
+            const rows = [...new Set(temps.map(t => t.r))];
+            const cols = [...new Set(temps.map(t => t.c))];
+
+            if (rows.length > 1 && cols.length > 1) {
+                return { valid: false, error: 'All placed tiles must be in a single row or column.' };
+            }
+
+            const isHorizontal = rows.length === 1;
+            const fixed = isHorizontal ? rows[0] : cols[0];
+            const coords = temps.map(t => isHorizontal ? t.c : t.r).sort((a, b) => a - b);
+            const minCoord = coords[0];
+            const maxCoord = coords[coords.length - 1];
+
+            // Ensure no gaps between placed tiles
+            for (let i = minCoord; i <= maxCoord; i++) {
+                const r = isHorizontal ? fixed : i;
+                const c = isHorizontal ? i : fixed;
+                if (!board[r][c]) {
+                    return { valid: false, error: 'Placed tiles cannot have empty gaps between them.' };
+                }
+            }
+
+            // First move must cover center star
+            if (isFirstMove) {
+                const coversCenter = temps.some(t => t.r === CENTER && t.c === CENTER);
+                if (!coversCenter) {
+                    return { valid: false, error: 'The first word must cover the center star (★).' };
+                }
+                if (temps.length < 2) {
+                    return { valid: false, error: 'The first word must be at least 2 letters long.' };
+                }
+            } else {
+                // Subsequent moves must connect to at least one existing permanent tile
+                let connected = false;
+                for (const { r, c } of temps) {
+                    const neighbors = [[r-1,c],[r+1,c],[r,c-1],[r,c+1]];
+                    for (const [nr, nc] of neighbors) {
+                        if (nr >= 0 && nr < BOARD_SIZE && nc >= 0 && nc < BOARD_SIZE) {
+                            if (board[nr][nc] && !board[nr][nc].isTemp) {
+                                connected = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (connected) break;
+                }
+                if (!connected) {
+                    return { valid: false, error: 'New tiles must connect to an existing word on the board.' };
+                }
+            }
+
+            // Helper to extract a word along a direction from (startR, startC)
+            const getWord = (r, c, dr, dc) => {
+                // Move to beginning
+                while (r - dr >= 0 && r - dr < BOARD_SIZE && c - dc >= 0 && c - dc < BOARD_SIZE && board[r - dr][c - dc]) {
+                    r -= dr;
+                    c -= dc;
+                }
+                let word = '';
+                let wordScore = 0;
+                let wordMultiplier = 1;
+                const cells = [];
+
+                while (r >= 0 && r < BOARD_SIZE && c >= 0 && c < BOARD_SIZE && board[r][c]) {
+                    const tile = board[r][c];
+                    word += (tile.displayLetter || tile.letter);
+                    let letterScore = tile.score;
+
+                    if (tile.isTemp) {
+                        const bonus = BONUS_MAP[r][c];
+                        if (bonus === 'DL') letterScore *= 2;
+                        else if (bonus === 'TL') letterScore *= 3;
+                        else if (bonus === 'DW' || bonus === 'CENTER') wordMultiplier *= 2;
+                        else if (bonus === 'TW') wordMultiplier *= 3;
+                    }
+
+                    wordScore += letterScore;
+                    cells.push(`${r},${c}`);
+                    r += dr;
+                    c += dc;
+                }
+                return { word, score: wordScore * wordMultiplier, cells };
+            };
+
+            const formedWords = [];
+            const seenKeys = new Set();
+
+            // Main word
+            const mainDr = isHorizontal ? 0 : 1;
+            const mainDc = isHorizontal ? 1 : 0;
+            const mainWord = getWord(temps[0].r, temps[0].c, mainDr, mainDc);
+            if (mainWord.word.length > 1) {
+                const key = mainWord.cells.join('|');
+                seenKeys.add(key);
+                formedWords.push(mainWord);
+            }
+
+            // Cross words
+            const crossDr = isHorizontal ? 1 : 0;
+            const crossDc = isHorizontal ? 0 : 1;
+            for (const { r, c } of temps) {
+                const cw = getWord(r, c, crossDr, crossDc);
+                if (cw.word.length > 1) {
+                    const key = cw.cells.join('|');
+                    if (!seenKeys.has(key)) {
+                        seenKeys.add(key);
+                        formedWords.push(cw);
+                    }
+                }
+            }
+
+            if (formedWords.length === 0) {
+                return { valid: false, error: 'Move must form a word of at least 2 letters.' };
+            }
+
+            let totalScore = formedWords.reduce((sum, w) => sum + w.score, 0);
+            const isBingo = temps.length === 7;
+            if (isBingo) totalScore += 50;
+
+            return { valid: true, totalScore, words: formedWords, isBingo };
+        }
+
+        function updatePreviewScore() {
+            const badge = document.getElementById('turn-preview-score');
+            if (!badge) return;
+            const res = validateAndScoreMove();
+            const token = ++tempMoveValidationToken;
+
+            if (!res.valid) {
+                tempMoveValid = false;
+                badge.classList.add('hidden');
+                document.querySelectorAll('.tile-board.is-temp').forEach(el => el.classList.remove('is-valid-word'));
+                return;
+            }
+
+            // Temporarily clear green highlight while checking dictionary
+            tempMoveValid = false;
+            document.querySelectorAll('.tile-board.is-temp').forEach(el => el.classList.remove('is-valid-word'));
+            badge.textContent = 'Checking...';
+            badge.className = 'shrink-0 bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full text-[11px] tabular-nums whitespace-nowrap';
+            badge.classList.remove('hidden');
+
+            Promise.all(res.words.map(w => isValidDictionaryWord(w.word))).then(results => {
+                if (token !== tempMoveValidationToken) return;
+                const allValid = results.every(Boolean);
+                tempMoveValid = allValid;
+                if (allValid) {
+                    badge.textContent = `+${res.totalScore} pts`;
+                    badge.className = 'shrink-0 bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[11px] tabular-nums whitespace-nowrap';
+                    document.querySelectorAll('.tile-board.is-temp').forEach(el => el.classList.add('is-valid-word'));
+                } else {
+                    const invalidIdx = results.findIndex(v => !v);
+                    badge.textContent = `"${res.words[invalidIdx].word}" invalid`;
+                    badge.className = 'shrink-0 bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap';
+                }
+            });
+        }
+
+        // --- Turn Actions ---
+        async function playTurn() {
+            if (!isMyTurn()) {
+                setStatus(`Waiting for ${players[currentPlayerIdx]?.name || 'opponent'}'s turn.`, true);
+                return;
+            }
+            const res = validateAndScoreMove();
+            if (!res.valid) {
+                setStatus(res.error, true);
+                return;
+            }
+
+            setStatus('Checking dictionary...');
+            for (const w of res.words) {
+                const ok = await isValidDictionaryWord(w.word);
+                if (!ok) {
+                    setStatus(`"${w.word}" is not a valid English Scrabble word.`, true);
+                    return;
+                }
+            }
+
+            const player = players[currentPlayerIdx];
+            const temps = getTempTiles();
+
+            // Commit tiles permanently
+            temps.forEach(({ r, c }) => {
+                board[r][c].isTemp = false;
+            });
+
+            player.score += res.totalScore;
+            isFirstMove = false;
+            consecutivePasses = 0;
+
+            const wordLabels = res.words.map(w => w.word).join(', ');
+            history.push({
+                player: player.name,
+                playerKey: player.usernameKey,
+                detail: `${wordLabels}${res.isBingo ? ' (BINGO!)' : ''}`,
+                points: res.totalScore,
+                words: res.words.map(w => ({ word: w.word, score: w.score })),
+                tilesPlaced: temps.length,
+                isBingo: res.isBingo,
+                turnNumber
+            });
+
+            // Persist latest stats summary snapshot for the player who moved
+            const projectedGames = allGamesCache.map(g => g.id === currentGameId ? { ...g, history: [...history], players } : g);
+            syncUserStatsSnapshot(player.usernameKey, player.name, projectedGames);
+
+            // Refill rack
+            drawTiles(player, 7 - player.rack.length);
+
+            // Check end game: empty rack & empty bag
+            if (player.rack.length === 0 && tileBag.length === 0) {
+                endGame(currentPlayerIdx);
+                return;
+            }
+
+            advanceTurn(`${player.name} scored +${res.totalScore} with ${wordLabels}!`);
+        }
+
+        function passTurn() {
+            if (!isMyTurn()) {
+                setStatus(`Waiting for ${players[currentPlayerIdx]?.name || 'opponent'}'s turn.`, true);
+                return;
+            }
+            recallTiles();
+            const player = players[currentPlayerIdx];
+            consecutivePasses++;
+            history.push({ player: player.name, playerKey: player.usernameKey, detail: 'Passed turn', points: null, turnNumber });
+
+            if (consecutivePasses >= players.length * 2) {
+                endGame(-1);
+                return;
+            }
+
+            advanceTurn(`${player.name} passed.`);
+        }
+
+        function openExchangeModal() {
+            if (!isMyTurn()) {
+                setStatus(`Waiting for ${players[currentPlayerIdx]?.name || 'opponent'}'s turn.`, true);
+                return;
+            }
+            recallTiles();
+            if (tileBag.length === 0) {
+                setStatus('Cannot swap tiles: the tile bag is empty.', true);
+                return;
+            }
+            const player = players[currentPlayerIdx];
+            if (!player) return;
+
+            exchangeSelectedIndices.clear();
+            const container = document.getElementById('exchange-rack');
+            container.innerHTML = '';
+
+            player.rack.forEach((tile, idx) => {
+                const el = document.createElement('div');
+                el.className = 'tile tile-rack';
+                el.innerHTML = `
+                    <span>${tile.isBlank ? ' ' : escapeHtml(tile.letter)}</span>
+                    <span class="tile-score">${tile.score > 0 ? tile.score : ''}</span>
+                `;
+                el.onclick = () => {
+                    if (exchangeSelectedIndices.has(idx)) {
+                        exchangeSelectedIndices.delete(idx);
+                        el.classList.remove('selected');
+                    } else {
+                        exchangeSelectedIndices.add(idx);
+                        el.classList.add('selected');
+                    }
+                };
+                container.appendChild(el);
+            });
+
+            document.getElementById('exchange-modal').classList.remove('hidden');
+            document.getElementById('exchange-modal').classList.add('flex');
+        }
+
+        function closeExchangeModal() {
+            document.getElementById('exchange-modal').classList.add('hidden');
+            document.getElementById('exchange-modal').classList.remove('flex');
+        }
+
+        function confirmExchange() {
+            if (!isMyTurn()) {
+                closeExchangeModal();
+                return;
+            }
+            if (exchangeSelectedIndices.size === 0) {
+                closeExchangeModal();
+                return;
+            }
+            if (exchangeSelectedIndices.size > tileBag.length) {
+                setStatus(`Only ${tileBag.length} tiles left in the bag to swap.`, true);
+                closeExchangeModal();
+                return;
+            }
+
+            const player = players[currentPlayerIdx];
+            if (!player) return;
+            const returned = [];
+            const kept = [];
+
+            player.rack.forEach((tile, idx) => {
+                if (exchangeSelectedIndices.has(idx)) returned.push(tile);
+                else kept.push(tile);
+            });
+
+            player.rack = kept;
+            drawTiles(player, returned.length);
+
+            // Put returned tiles back and shuffle bag
+            tileBag.push(...returned);
+            for (let i = tileBag.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [tileBag[i], tileBag[j]] = [tileBag[j], tileBag[i]];
+            }
+
+            consecutivePasses++;
+            history.push({ player: player.name, playerKey: player.usernameKey, detail: `Swapped ${returned.length} tile(s)`, points: null, turnNumber });
+            closeExchangeModal();
+            advanceTurn(`${player.name} swapped ${returned.length} tile(s).`);
+        }
+
+        function advanceTurn(message) {
+            selectedRackIdx = null;
+            tempMoveValid = false;
+            tempMoveValidationToken++;
+            currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+            if (currentPlayerIdx === 0) turnNumber++;
+
+            syncTurnToCloud({
+                players,
+                tileBag,
+                currentPlayerIdx,
+                boardJson: JSON.stringify(board),
+                consecutivePasses,
+                turnNumber,
+                isFirstMove,
+                history,
+                lastMessage: `${message} Now it's ${players[currentPlayerIdx].name}'s turn.`
+            });
+        }
+
+        function endGame(finisherIdx) {
+            let bonusForFinisher = 0;
+            players.forEach((p, idx) => {
+                const remaining = p.rack.reduce((sum, t) => sum + t.score, 0);
+                p.score -= remaining;
+                if (finisherIdx !== -1 && idx !== finisherIdx) {
+                    bonusForFinisher += remaining;
+                }
+            });
+            if (finisherIdx !== -1) {
+                players[finisherIdx].score += bonusForFinisher;
+            }
+
+            syncTurnToCloud({
+                status: 'gameover',
+                finisherIdx,
+                players,
+                boardJson: JSON.stringify(board),
+                history,
+                lastMessage: 'Game Over!'
+            });
+
+            const projectedGames = allGamesCache.map(g => g.id === currentGameId ? {
+                ...g,
+                status: 'gameover',
+                players,
+                history: [...history],
+                updatedAt: Date.now()
+            } : g);
+            players.forEach(p => {
+                if (p.usernameKey) syncUserStatsSnapshot(p.usernameKey, p.name, projectedGames);
+            });
+            showGameOverModal();
+        }
+
+        function showGameOverModal() {
+            if (!players.length) return;
+            const sorted = [...players].sort((a, b) => b.score - a.score);
+            document.getElementById('winner-text').textContent = `${sorted[0].name} Wins with ${sorted[0].score} pts!`;
+
+            const finalEl = document.getElementById('final-scores');
+            finalEl.innerHTML = '';
+            sorted.forEach((p, i) => {
+                const row = document.createElement('button');
+                row.type = 'button';
+                row.className = `w-full flex items-center justify-between gap-2 py-1 px-1.5 rounded-xl hover:bg-stone-100 transition font-semibold ${i === 0 ? 'text-emerald-700 text-lg' : 'text-stone-700'}`;
+                row.innerHTML = `
+                    <span class="flex items-center gap-2 min-w-0">
+                        <span class="text-xs font-extrabold text-stone-400 w-5 text-left">#${i + 1}</span>
+                        ${buildAvatarMarkup(p.usernameKey, p.name, 'w-7 h-7', 'text-xs')}
+                        <span class="truncate hover:underline">${escapeHtml(p.name)}</span>
+                    </span>
+                    <span class="shrink-0 tabular-nums">${p.score} pts</span>
+                `;
+                row.onclick = () => openPlayerProfile(p.usernameKey, p.name);
+                finalEl.appendChild(row);
+            });
+
+            renderAll();
+            document.getElementById('gameover-modal').classList.remove('hidden');
+            document.getElementById('gameover-modal').classList.add('flex');
+        }
+
+        function setStatus(msg, isError = false) {
+            const textEl = document.getElementById('status-text');
+            const bannerEl = document.getElementById('status-banner');
+            if (textEl) {
+                textEl.textContent = msg;
+                textEl.className = isError
+                    ? 'font-semibold text-red-600 leading-snug text-[11px] sm:text-xs'
+                    : 'font-medium text-stone-700 leading-snug text-[11px] sm:text-xs';
+            }
+            if (bannerEl) {
+                bannerEl.classList.toggle('border-red-300', isError);
+                bannerEl.classList.toggle('bg-red-50/90', isError);
+                bannerEl.classList.toggle('border-stone-200/80', !isError);
+                bannerEl.classList.toggle('bg-white/90', !isError);
+            }
+        }
+
+        // Expose functions used by inline HTML handlers
+        window.shuffleRack = shuffleRack;
+        window.playTurn = playTurn;
+        window.recallTiles = recallTiles;
+        window.openExchangeModal = openExchangeModal;
+        window.closeExchangeModal = closeExchangeModal;
+        window.confirmExchange = confirmExchange;
+        window.passTurn = passTurn;
+        window.cancelBlankSelection = cancelBlankSelection;
+        window.fitBoard = fitBoard;
+
+        // Boot reliably whether module runs before or after DOMContentLoaded/load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
