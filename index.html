@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Herrewynen Scrabble</title>
+    <meta name="description" content="Play asynchronous Scrabble with friends on phone and laptop.">
+    <meta name="theme-color" content="#163127">
+    <meta name="application-name" content="Herrewynen Scrabble">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Scrabble">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%23163127'/%3E%3Crect x='20' y='23' width='88' height='88' rx='16' fill='%23b6945b'/%3E%3Crect x='20' y='17' width='88' height='88' rx='16' fill='%23f5e4c3' stroke='%23e3ca98' stroke-width='2'/%3E%3Ctext x='61' y='77' font-family='Inter,Arial,sans-serif' font-size='56' font-weight='800' text-anchor='middle' fill='%23241a12'%3ES%3C/text%3E%3Ctext x='91' y='92' font-family='Inter,Arial,sans-serif' font-size='18' font-weight='700' text-anchor='middle' fill='%234a392a'%3E1%3C/text%3E%3C/svg%3E">
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' fill='%23163127'/%3E%3Crect x='20' y='23' width='88' height='88' rx='16' fill='%23b6945b'/%3E%3Crect x='20' y='17' width='88' height='88' rx='16' fill='%23f5e4c3' stroke='%23e3ca98' stroke-width='2'/%3E%3Ctext x='61' y='77' font-family='Inter,Arial,sans-serif' font-size='56' font-weight='800' text-anchor='middle' fill='%23241a12'%3ES%3C/text%3E%3Ctext x='91' y='92' font-family='Inter,Arial,sans-serif' font-size='18' font-weight='700' text-anchor='middle' fill='%234a392a'%3E1%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -18,7 +27,7 @@
 
         body {
             font-family: 'Inter', sans-serif;
-            background: radial-gradient(circle at top center, #f8f5ee 0%, #ebe5d8 100%);
+            background: linear-gradient(180deg, #faf9f6 0%, #f1efe9 100%);
             color: #1c1917;
             touch-action: manipulation;
             user-select: none;
@@ -32,6 +41,8 @@
             width: var(--board-size);
             height: var(--board-size);
             flex-shrink: 0;
+            transform-origin: center center;
+            will-change: transform;
         }
 
         .board-grid {
@@ -39,10 +50,10 @@
             grid-template-columns: repeat(15, minmax(0, 1fr));
             grid-template-rows: repeat(15, minmax(0, 1fr));
             gap: 1.5px;
-            background: linear-gradient(145deg, #214034 0%, #152b22 100%);
-            padding: 3px;
+            background: #dcd8ce;
+            padding: 4px;
             border-radius: 10px;
-            box-shadow: 0 12px 28px -8px rgba(15, 38, 29, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+            box-shadow: 0 8px 24px -10px rgba(28, 25, 23, 0.14), 0 1px 3px rgba(28, 25, 23, 0.06), 0 0 0 1px rgba(255, 255, 255, 0.85) inset;
             width: 100%;
             height: 100%;
         }
@@ -60,10 +71,10 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            border-radius: 2.5px;
-            font-size: clamp(0.36rem, calc(var(--board-size) * 0.0175), 0.68rem);
-            font-weight: 800;
-            letter-spacing: -0.02em;
+            border-radius: 3px;
+            font-size: clamp(0.36rem, calc(var(--board-size) * 0.017), 0.66rem);
+            font-weight: 700;
+            letter-spacing: 0.01em;
             text-align: center;
             line-height: 1;
             cursor: pointer;
@@ -78,39 +89,39 @@
         }
 
         .cell:active {
-            filter: brightness(0.92);
+            filter: brightness(0.95);
         }
 
         @media (hover: hover) {
             .cell:hover {
-                filter: brightness(0.95);
+                filter: brightness(0.96);
             }
         }
 
-        /* Refined Modern Scrabble Board Palette */
-        .cell-normal { background-color: #dfd6c3; color: #6b6153; }
-        .cell-tw { background-color: #c94b38; color: #fff5f3; }
-        .cell-dw { background-color: #e69d91; color: #541d17; }
-        .cell-tl { background-color: #1f6493; color: #eff8ff; }
-        .cell-dl { background-color: #7ab8c7; color: #0e3345; }
+        /* Light & Clean Scrabble Board Palette */
+        .cell-normal { background-color: #f6f4ef; color: #8c8578; }
+        .cell-tw { background-color: #e99a8e; color: #fffaf8; }
+        .cell-dw { background-color: #f8dad3; color: #8f3f33; }
+        .cell-tl { background-color: #82b7dc; color: #f6fbff; }
+        .cell-dl { background-color: #d6eaf6; color: #245c7a; }
         .cell-center {
-            background-color: #e69d91;
-            color: #541d17;
+            background-color: #f8dad3;
+            color: #a84232;
             font-size: clamp(0.5rem, calc(var(--board-size) * 0.028), 1rem);
         }
 
-        /* Tactile Wooden Scrabble Tiles */
+        /* Tactile Light Maple Scrabble Tiles */
         .tile {
             position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(155deg, #fbf0d9 0%, #e6c68c 100%);
-            color: #281e15;
+            background: linear-gradient(160deg, #fffdf9 0%, #f2e4c7 100%);
+            color: #29221b;
             border-radius: 5px;
             font-weight: 800;
-            box-shadow: 0 2px 0 #b0894f, 0 3px 6px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.65);
-            border: 1px solid #eed6a4;
+            box-shadow: 0 1.5px 0 #c9b289, 0 2px 5px rgba(28,25,23,0.14), inset 0 1px 0 rgba(255,255,255,0.9);
+            border: 1px solid #e6d4b0;
             cursor: pointer;
             transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.14s ease, background 0.15s ease;
         }
@@ -118,12 +129,12 @@
         .tile-board {
             width: 97%;
             height: 97%;
-            font-size: clamp(0.68rem, calc(var(--board-size) * 0.034), 1.45rem);
+            font-size: clamp(0.7rem, calc(var(--board-size) * 0.036), 1.48rem);
             line-height: 1;
             border-radius: 3px;
-            box-shadow: 0 1.5px 0 #a98249, 0 2px 4px rgba(0,0,0,0.26), inset 0 1px 0 rgba(255,255,255,0.65);
-            padding-bottom: 10%;
-            padding-right: 10%;
+            box-shadow: 0 1px 0 #c4ae86, 0 1.5px 3px rgba(28,25,23,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
+            padding-bottom: 5%;
+            padding-right: 5%;
         }
 
         @media (min-width: 640px) {
@@ -133,17 +144,17 @@
         }
 
         .tile-board.is-temp {
-            background: linear-gradient(155deg, #fff6df 0%, #f7d68c 100%);
+            background: linear-gradient(155deg, #fff9e6 0%, #fbe2a3 100%);
             border: 1.5px solid #d97706;
-            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.42), inset 0 1px 0 rgba(255,255,255,0.85);
+            box-shadow: 0 2px 8px rgba(217, 119, 6, 0.34), inset 0 1px 0 rgba(255,255,255,0.9);
             z-index: 5;
         }
 
         .tile-board.is-temp.is-valid-word {
-            background: linear-gradient(155deg, #d1fae5 0%, #5eead4 40%, #34d399 100%);
-            border: 1.5px solid #047857;
+            background: linear-gradient(155deg, #dafbe9 0%, #6ee7b7 100%);
+            border: 1.5px solid #059669;
             color: #064e3b;
-            box-shadow: 0 2px 10px rgba(5, 150, 105, 0.5), inset 0 1px 0 rgba(255,255,255,0.8);
+            box-shadow: 0 2px 10px rgba(5, 150, 105, 0.38), inset 0 1px 0 rgba(255,255,255,0.85);
         }
 
         .tile-board.is-blank {
@@ -158,7 +169,7 @@
             font-size: clamp(1.1rem, 4.8vw, 1.55rem);
             border-radius: 8px;
             padding-bottom: 2px;
-            padding-right: 3px;
+            padding-right: 2px;
             touch-action: none;
         }
 
@@ -173,8 +184,8 @@
         }
 
         .cell.drag-over {
-            box-shadow: inset 0 0 0 2.5px #10b981, 0 0 10px rgba(16, 185, 129, 0.55);
-            filter: brightness(1.08);
+            box-shadow: inset 0 0 0 2.5px #10b981, 0 0 10px rgba(16, 185, 129, 0.5);
+            filter: brightness(1.04);
             z-index: 8;
         }
 
@@ -185,22 +196,23 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(155deg, #fff7e2 0%, #f1cf8a 100%);
-            color: #281e15;
+            background: linear-gradient(155deg, #fff9e6 0%, #f5d896 100%);
+            color: #29221b;
             border-radius: 9px;
             font-weight: 800;
             border: 2px solid #d97706;
-            box-shadow: 0 14px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-            transform: translate(-50%, -50%) scale(1.08);
-            padding-bottom: 3px;
-            padding-right: 4px;
+            box-shadow: 0 12px 24px rgba(28, 25, 23, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            transform: translate(-50%, -50%) scale(1.06);
+            padding-bottom: 2px;
+            padding-right: 3px;
             will-change: left, top;
         }
 
         .tile-drag-ghost .tile-score {
-            bottom: 4px;
-            right: 6px;
-            font-size: 0.68rem;
+            bottom: 3px;
+            right: 4.5px;
+            font-size: 0.48rem;
+            opacity: 0.72;
         }
 
         #exchange-rack .tile-rack {
@@ -212,25 +224,26 @@
 
         .tile-rack.selected {
             transform: translateY(-7px) scale(1.06);
-            box-shadow: 0 0 0 2.5px #10b981, 0 8px 14px rgba(6, 78, 59, 0.28);
+            box-shadow: 0 0 0 2.5px #10b981, 0 8px 14px rgba(6, 78, 59, 0.24);
             z-index: 10;
         }
 
         .tile-score {
             position: absolute;
-            bottom: 4%;
-            right: 6%;
-            font-size: clamp(0.36rem, calc(var(--board-size) * 0.015), 0.65rem);
-            font-weight: 800;
+            bottom: 2.5%;
+            right: 4%;
+            font-size: clamp(0.31rem, calc(var(--board-size) * 0.0108), 0.46rem);
+            font-weight: 700;
             line-height: 1;
-            opacity: 0.85;
+            opacity: 0.72;
             pointer-events: none;
         }
 
         .tile-rack .tile-score {
-            bottom: 3px;
-            right: 5px;
-            font-size: clamp(0.54rem, 1.6vw, 0.68rem);
+            bottom: 2.5px;
+            right: 4px;
+            font-size: clamp(0.42rem, 1.25vw, 0.5rem);
+            opacity: 0.72;
         }
 
         /* Sleek Walnut Rack Holder */
@@ -273,22 +286,61 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .toast-enter {
+            animation: toastSlideIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        /* Standalone PWA safe-area insets for notches, Dynamic Island, and gesture bars */
+        .safe-top {
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+            padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+            height: calc(3rem + env(safe-area-inset-top, 0px));
+        }
+        @media (min-width: 640px) {
+            .safe-top {
+                padding-left: max(1.25rem, env(safe-area-inset-left, 0px));
+                padding-right: max(1.25rem, env(safe-area-inset-right, 0px));
+                height: calc(3.5rem + env(safe-area-inset-top, 0px));
+            }
+        }
+        .safe-bottom {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .safe-bottom-pad {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+        }
+        .safe-modal-bottom {
+            padding-bottom: max(1.25rem, env(safe-area-inset-bottom, 0px));
+        }
     </style>
 </head>
 <body class="flex flex-col">
 
     <!-- Top Navigation Bar -->
-    <header class="shrink-0 h-12 sm:h-14 bg-gradient-to-r from-[#163127] via-[#1c3d31] to-[#163127] text-amber-50 px-3 sm:px-5 shadow-md flex items-center justify-between gap-2 border-b border-white/10 z-20">
+    <header class="safe-top shrink-0 bg-gradient-to-r from-[#163127] via-[#1c3d31] to-[#163127] text-amber-50 shadow-md flex items-center justify-between gap-2 border-b border-white/10 z-20">
         <div class="flex items-center gap-2 min-w-0">
             <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-[#f8e6c2] to-[#dfb97a] text-[#281e15] font-extrabold text-base sm:text-lg flex items-center justify-center shadow border border-amber-200/70 shrink-0">
                 S
             </div>
-            <h1 class="text-sm sm:text-lg font-extrabold tracking-tight truncate">Herrewynen Scrabble</h1>
+            <h1 class="text-[13px] sm:text-lg font-extrabold tracking-tight truncate">Herrewynen Scrabble</h1>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <button type="button" id="btn-install-app" onclick="openInstallModal()" title="Install App" aria-label="Install App" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-amber-300/20 hover:bg-amber-300/30 active:scale-95 text-amber-100 border border-amber-200/30 flex items-center justify-center transition cursor-pointer shrink-0">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            </button>
             <button type="button" id="user-badge" onclick="openMyProfile()" title="View your profile & stats" class="hidden bg-white/10 hover:bg-white/20 active:scale-95 backdrop-blur-sm p-0.5 sm:pl-1 sm:pr-2.5 sm:py-0.5 rounded-full text-xs font-medium flex items-center gap-1.5 border border-white/10 max-w-[140px] sm:max-w-[180px] transition cursor-pointer">
                 <span id="user-badge-avatar" class="shrink-0 flex items-center justify-center"></span>
                 <span id="user-badge-name" class="hidden sm:inline truncate font-semibold"></span>
+            </button>
+            <button type="button" id="btn-notifications" onclick="openNotificationModal()" title="Turn notifications" aria-label="Turn notifications" class="hidden relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 text-amber-50 border border-white/10 flex items-center justify-center transition cursor-pointer shrink-0">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span id="notif-status-dot" class="absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-amber-400 border border-[#163127]"></span>
             </button>
             <div id="tiles-left-badge" title="Tiles left in bag" class="hidden bg-black/25 text-amber-100 px-2 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border border-white/10 flex items-center gap-1 whitespace-nowrap">
                 <span class="hidden sm:inline text-amber-200/80">Tiles:</span>
@@ -298,8 +350,9 @@
             <button type="button" id="btn-back-lobby" onclick="showLobby()" class="hidden bg-amber-300/20 hover:bg-amber-300/30 active:scale-95 text-amber-100 px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-bold border border-amber-200/30 transition whitespace-nowrap">
                 Lobby
             </button>
-            <button type="button" id="btn-logout" onclick="logout()" class="hidden bg-white/10 hover:bg-white/20 active:scale-95 text-amber-50 px-2 sm:px-3 py-1 rounded-lg text-[11px] sm:text-xs font-semibold border border-white/15 transition whitespace-nowrap">
-                Log Out
+            <button type="button" id="btn-logout" onclick="logout()" title="Log Out" aria-label="Log Out" class="hidden bg-white/10 hover:bg-white/20 active:scale-95 text-amber-50 p-1.5 sm:px-3 sm:py-1 rounded-lg text-[11px] sm:text-xs font-semibold border border-white/15 transition whitespace-nowrap flex items-center justify-center">
+                <svg class="w-3.5 h-3.5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span class="hidden sm:inline">Log Out</span>
             </button>
         </div>
     </header>
@@ -326,7 +379,7 @@
             </div>
 
             <!-- Board Stage: Dynamically measured so the board fills the largest square possible with zero overflow -->
-            <div id="board-stage" class="flex-1 min-h-0 min-w-0 w-full flex items-center justify-center overflow-hidden">
+            <div id="board-stage" class="relative flex-1 min-h-0 min-w-0 w-full flex items-center justify-center overflow-hidden touch-none lg:touch-auto">
                 <div id="board-container" class="board-container">
                     <div id="board" class="board-grid">
                         <!-- Cells injected by JS -->
@@ -335,16 +388,24 @@
             </div>
 
             <!-- Bottom Dock: Turn label, Rack Tray & Action Row -->
-            <div id="game-bottom-dock" class="shrink-0 w-full flex flex-col gap-1.5 sm:gap-2">
-                <div class="flex items-center justify-between px-1">
+            <div id="game-bottom-dock" class="safe-bottom shrink-0 w-full flex flex-col gap-1.5 sm:gap-2">
+                <div class="flex items-center justify-between gap-2 px-1">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <span id="active-turn-dot" class="w-2 h-2 shrink-0 rounded-full bg-emerald-500 animate-pulse"></span>
                         <button type="button" id="active-player-label" onclick="openActivePlayerProfile()" class="font-bold text-stone-800 hover:text-emerald-700 hover:underline text-xs sm:text-sm truncate text-left transition">Player 1's Turn</button>
                     </div>
-                    <button onclick="shuffleRack()" class="text-[11px] sm:text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white/80 hover:bg-white border border-stone-200/80 active:scale-95 px-2.5 py-0.5 rounded-full transition shadow-sm flex items-center gap-1">
-                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-                        <span>Shuffle</span>
-                    </button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <!-- Mobile Board Zoom Controls (keeps rest of screen fixed) -->
+                        <div id="board-zoom-controls" class="lg:hidden flex items-center bg-white/85 border border-stone-200/90 rounded-full shadow-sm overflow-hidden">
+                            <button type="button" id="btn-zoom-out" onclick="zoomBoardBy(-0.5)" aria-label="Zoom out board" class="w-7 h-6 hover:bg-stone-100 active:bg-stone-200 text-stone-700 font-bold text-sm leading-none flex items-center justify-center disabled:opacity-35 transition">−</button>
+                            <button type="button" id="btn-zoom-reset" onclick="resetBoardZoom()" aria-label="Reset board zoom" class="px-1.5 h-6 hover:bg-stone-100 active:bg-stone-200 text-[10px] font-bold text-stone-700 border-x border-stone-200/80 tabular-nums transition">1×</button>
+                            <button type="button" id="btn-zoom-in" onclick="zoomBoardBy(0.5)" aria-label="Zoom in board" class="w-7 h-6 hover:bg-stone-100 active:bg-stone-200 text-stone-700 font-bold text-sm leading-none flex items-center justify-center disabled:opacity-35 transition">+</button>
+                        </div>
+                        <button onclick="shuffleRack()" class="text-[11px] sm:text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white/80 hover:bg-white border border-stone-200/80 active:scale-95 px-2.5 py-0.5 rounded-full transition shadow-sm flex items-center gap-1">
+                            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+                            <span>Shuffle</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Wooden Rack -->
@@ -434,21 +495,43 @@
                     <button type="button" id="btn-auth-submit" onclick="handleAuthSubmit()" class="w-full bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl shadow-md shadow-emerald-900/15 transition">
                         Log In
                     </button>
+                    <button type="button" id="btn-auth-install" onclick="openInstallModal()" class="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-stone-500 hover:text-emerald-700 py-1 transition">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Save to Home Screen / Install App</span>
+                    </button>
                 </div>
             </div>
         </div>
     </section>
 
     <!-- Lobby Dashboard (Fits on 1 screen with tabbed mobile view & bounded internal scrolling) -->
-    <section id="lobby-view" class="hidden flex-1 min-h-0 w-full max-w-5xl mx-auto p-3 sm:p-5 flex-col gap-3 overflow-hidden">
+    <section id="lobby-view" class="safe-bottom-pad hidden flex-1 min-h-0 w-full max-w-5xl mx-auto p-3 sm:p-5 flex-col gap-3 overflow-hidden">
         <div class="shrink-0 flex items-center justify-between gap-3">
             <div class="min-w-0">
-                <h2 class="text-lg sm:text-2xl font-extrabold text-stone-800 tracking-tight leading-tight">Game Lobby</h2>
-                <p class="hidden sm:block text-xs sm:text-sm text-stone-500">Pick up where you left off or start a new match.</p>
+                <h2 class="text-lg sm:text-2xl font-extrabold text-stone-800 tracking-tight truncate">Game Lobby</h2>
+                <p id="lobby-subtitle" class="text-xs text-stone-500 truncate">Your active games &amp; friends</p>
             </div>
             <button onclick="openNewGameModal()" class="shrink-0 bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-95 text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md shadow-emerald-900/15 transition flex items-center gap-1.5">
                 <span>+ New Game</span>
             </button>
+        </div>
+
+        <!-- Opt-In Turn Notification Banner -->
+        <div id="notif-prompt-banner" class="hidden shrink-0 bg-emerald-50/95 border border-emerald-200/90 rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-sm">
+            <div class="flex items-center gap-2 min-w-0">
+                <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </span>
+                <p class="text-[11px] sm:text-xs font-semibold text-emerald-950 leading-tight truncate">Get notified when it's your turn to play!</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="enableDeviceNotifications()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg transition whitespace-nowrap">
+                    Enable
+                </button>
+                <button type="button" onclick="dismissNotifBanner()" aria-label="Dismiss notification prompt" class="text-emerald-700/70 hover:text-emerald-900 text-xs font-bold w-6 h-6 rounded-md flex items-center justify-center transition">
+                    ✕
+                </button>
+            </div>
         </div>
 
         <!-- Mobile Tab Switcher (Games | Friends) -->
@@ -705,6 +788,176 @@
         </div>
     </div>
 
+    <!-- In-App Turn Notification Toast -->
+    <div id="turn-toast" class="hidden fixed top-14 sm:top-16 left-3 right-3 sm:left-auto sm:right-4 sm:w-80 z-[60] bg-[#163127] text-amber-50 rounded-2xl shadow-2xl border border-emerald-400/30 p-3.5 toast-enter">
+        <div class="flex items-start gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            </div>
+            <div class="min-w-0 flex-1">
+                <p id="turn-toast-title" class="text-xs font-extrabold text-emerald-300 uppercase tracking-wide">It's Your Turn!</p>
+                <p id="turn-toast-body" class="text-xs text-amber-50/95 font-medium leading-snug mt-0.5 break-words"></p>
+                <button type="button" id="turn-toast-action" class="mt-2 bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-[#0f241c] text-[11px] font-extrabold px-3 py-1 rounded-lg transition">
+                    Open Game
+                </button>
+            </div>
+            <button type="button" onclick="hideTurnToast()" aria-label="Dismiss notification" class="w-6 h-6 rounded-full bg-white/10 hover:bg-white/20 text-amber-100 text-xs font-bold flex items-center justify-center shrink-0 transition">✕</button>
+        </div>
+    </div>
+
+    <!-- Turn Notifications Settings Modal -->
+    <div id="notif-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeNotificationModal()">
+        <div class="safe-modal-bottom bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    </span>
+                    <div>
+                        <h3 class="text-base font-extrabold text-stone-800 leading-tight">Turn Notifications</h3>
+                        <p id="notif-permission-badge" class="text-[11px] font-semibold text-stone-500">Checking status...</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeNotificationModal()" aria-label="Close notification settings" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold flex items-center justify-center text-sm transition">✕</button>
+            </div>
+
+            <div class="space-y-2.5 bg-stone-50 border border-stone-200/80 rounded-2xl p-3.5">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                    <div>
+                        <p class="text-sm font-bold text-stone-800">Turn Alerts</p>
+                        <p class="text-[11px] text-stone-500">Alert when a game switches to you</p>
+                    </div>
+                    <input type="checkbox" id="toggle-notif-enabled" onchange="onToggleNotifEnabled(this.checked)" class="w-5 h-5 accent-emerald-600 shrink-0">
+                </label>
+                <div class="border-t border-stone-200/80 pt-2.5">
+                    <label class="flex items-center justify-between gap-3 cursor-pointer">
+                        <div>
+                            <p class="text-sm font-bold text-stone-800">Chime Sound</p>
+                            <p class="text-[11px] text-stone-500">Play a gentle tone on your turn</p>
+                        </div>
+                        <input type="checkbox" id="toggle-notif-sound" onchange="onToggleNotifSound(this.checked)" class="w-5 h-5 accent-emerald-600 shrink-0">
+                    </label>
+                </div>
+            </div>
+
+            <div id="notif-help-text" class="text-[11px] text-stone-500 leading-relaxed bg-amber-50/70 border border-amber-200/70 rounded-xl p-3">
+                Device alerts trigger whenever Herrewynen Scrabble is open or in the background. On iPhone/iPad, add the page to your Home Screen for native alerts.
+            </div>
+            <p id="notif-feedback-msg" class="hidden text-xs font-semibold text-center"></p>
+
+            <div class="flex flex-col gap-2">
+                <button type="button" id="btn-enable-device-notif" onclick="enableDeviceNotifications()" class="w-full bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] text-white font-bold py-2.5 rounded-xl text-sm shadow transition">
+                    Enable Device Notifications
+                </button>
+                <div class="flex gap-2">
+                    <button type="button" onclick="sendTestNotification()" class="flex-1 bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-800 font-bold py-2.5 rounded-xl text-xs transition">
+                        Send Test Alert
+                    </button>
+                    <button type="button" onclick="closeNotificationModal()" class="flex-1 bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-600 font-bold py-2.5 rounded-xl text-xs transition">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Install App (PWA) Modal -->
+    <div id="install-modal" class="fixed inset-0 bg-black/55 backdrop-blur-sm z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeInstallModal()">
+        <div class="safe-modal-bottom bg-white rounded-t-3xl sm:rounded-3xl max-w-sm w-full max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="shrink-0 px-5 pt-5 pb-3.5 border-b border-stone-100 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-12 h-12 rounded-2xl overflow-hidden shadow-md border border-stone-200 bg-[#163127] shrink-0 flex items-center justify-center">
+                        <img id="install-modal-icon" alt="Herrewynen Scrabble app icon" class="w-full h-full object-cover hidden">
+                        <span id="install-modal-icon-fallback" class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#f8e6c2] to-[#dfb97a] text-[#281e15] font-extrabold text-lg flex items-center justify-center">S</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-base font-extrabold text-stone-800 leading-tight truncate">Install App</h3>
+                        <p id="install-status-badge" class="text-[11px] font-semibold text-emerald-700">Save to your home screen</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallModal()" aria-label="Close install dialog" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 font-bold flex items-center justify-center text-sm shrink-0 transition">✕</button>
+            </div>
+
+            <div class="flex-1 min-h-0 overflow-y-auto custom-scroll p-5 space-y-3.5">
+                <p class="text-xs text-stone-600 leading-relaxed">
+                    Save <strong>Herrewynen Scrabble</strong> to your phone or computer so it launches full-screen like a native app without browser bars.
+                </p>
+
+                <button type="button" id="btn-trigger-install" onclick="triggerPwaInstall()" class="hidden w-full bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 active:scale-[0.99] text-white font-bold py-3 rounded-xl text-sm shadow-md shadow-emerald-900/15 transition">
+                    Install Herrewynen Scrabble
+                </button>
+
+                <div id="install-already-note" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs font-semibold text-emerald-800 text-center">
+                    You're already running Herrewynen Scrabble as an installed app!
+                </div>
+
+                <!-- Platform-Specific Instructions -->
+                <div class="space-y-2">
+                    <div id="install-guide-ios" class="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 space-y-1.5">
+                        <p class="text-xs font-extrabold text-stone-800 flex items-center justify-between gap-2">
+                            <span>iPhone / iPad (Safari)</span>
+                            <span class="install-current-pill hidden text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">This device</span>
+                        </p>
+                        <ol class="text-[11px] text-stone-600 space-y-1 list-decimal list-inside leading-snug">
+                            <li>Open this page in <strong>Safari</strong>.</li>
+                            <li>Tap the <strong>Share</strong> button (square with arrow up).</li>
+                            <li>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</li>
+                        </ol>
+                    </div>
+
+                    <div id="install-guide-android" class="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 space-y-1.5">
+                        <p class="text-xs font-extrabold text-stone-800 flex items-center justify-between gap-2">
+                            <span>Android (Chrome)</span>
+                            <span class="install-current-pill hidden text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">This device</span>
+                        </p>
+                        <ol class="text-[11px] text-stone-600 space-y-1 list-decimal list-inside leading-snug">
+                            <li>Tap the <strong>⋮ menu</strong> in the top-right corner of Chrome.</li>
+                            <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                            <li>Confirm to add the Scrabble icon to your launcher.</li>
+                        </ol>
+                    </div>
+
+                    <div id="install-guide-desktop" class="rounded-2xl border border-stone-200 bg-stone-50 p-3.5 space-y-1.5">
+                        <p class="text-xs font-extrabold text-stone-800 flex items-center justify-between gap-2">
+                            <span>Laptop / Desktop</span>
+                            <span class="install-current-pill hidden text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">This device</span>
+                        </p>
+                        <p class="text-[11px] text-stone-600 leading-snug">
+                            In <strong>Chrome / Edge</strong>, click the install icon on the right side of the address bar (or menu → <strong>Cast, save, and share → Install</strong>). In <strong>Safari (Mac)</strong>, choose <strong>File → Add to Dock</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Optional Self-Hosting Companion Files -->
+                <details class="rounded-2xl border border-stone-200/90 bg-amber-50/50 p-3">
+                    <summary class="text-xs font-bold text-stone-800 cursor-pointer select-none">
+                        Self-Hosting? Download PWA Files
+                    </summary>
+                    <div class="mt-2.5 space-y-2.5">
+                        <p id="pwa-hosting-status" class="text-[11px] text-stone-600 leading-snug">
+                            For full offline caching and native Android WebAPK installs, place these files next to this HTML file on an HTTPS host (like Netlify, Vercel, GitHub Pages, or Firebase Hosting).
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" onclick="downloadPwaFile('manifest')" class="bg-white hover:bg-stone-100 active:scale-95 border border-stone-200 text-stone-800 font-bold text-[11px] py-2 px-2 rounded-xl transition truncate">manifest.webmanifest</button>
+                            <button type="button" onclick="downloadPwaFile('sw')" class="bg-white hover:bg-stone-100 active:scale-95 border border-stone-200 text-stone-800 font-bold text-[11px] py-2 px-2 rounded-xl transition truncate">sw.js</button>
+                            <button type="button" onclick="downloadPwaFile('icon192')" class="bg-white hover:bg-stone-100 active:scale-95 border border-stone-200 text-stone-800 font-bold text-[11px] py-2 px-2 rounded-xl transition truncate">icon-192.png</button>
+                            <button type="button" onclick="downloadPwaFile('icon512')" class="bg-white hover:bg-stone-100 active:scale-95 border border-stone-200 text-stone-800 font-bold text-[11px] py-2 px-2 rounded-xl transition truncate">icon-512.png</button>
+                            <button type="button" onclick="downloadPwaFile('maskable512')" class="col-span-2 bg-white hover:bg-stone-100 active:scale-95 border border-stone-200 text-stone-800 font-bold text-[11px] py-2 px-2 rounded-xl transition truncate">icon-maskable-512.png</button>
+                        </div>
+                    </div>
+                </details>
+
+                <p id="install-feedback-msg" class="hidden text-xs font-semibold text-center"></p>
+            </div>
+
+            <div class="shrink-0 p-3.5 bg-white border-t border-stone-100">
+                <button type="button" onclick="closeInstallModal()" class="w-full bg-stone-100 hover:bg-stone-200 active:scale-95 text-stone-700 font-bold py-2.5 rounded-xl text-xs transition">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -728,6 +981,22 @@
         let authUnavailable = false;
         let authReadyPromise = null;
         const SESSION_STORAGE_KEY = 'herrewynen_scrabble_session_v1';
+        const NOTIF_PREFS_KEY = 'herrewynen_scrabble_notif_prefs_v1';
+        const BASE_PAGE_TITLE = 'Herrewynen Scrabble';
+
+        // --- PWA Install & Companion Asset State ---
+        let deferredInstallPrompt = null;
+        let pwaInstalled = false;
+        let hasExternalManifest = false;
+        let hasExternalSw = false;
+        let pwaManifestBlobUrl = null;
+        let pwaIcons = { icon192: null, icon512: null, maskable512: null, previewUrl: null };
+        let pendingGameIdFromUrl = null;
+        try {
+            const urlParams = new URLSearchParams(window.location.search);
+            const gParam = urlParams.get('game');
+            if (gParam && /^[a-zA-Z0-9_-]+$/.test(gParam)) pendingGameIdFromUrl = gParam;
+        } catch (_) {}
 
         function escapeHtml(str) {
             return String(str ?? '')
@@ -838,6 +1107,980 @@
         let dragState = null;
         let lastDragEndTime = 0;
         let lastTileTapCell = null;
+        let isPlayingTurn = false;
+
+        // --- Turn Notification State ---
+        let knownGameTurnStates = new Map();
+        let hasLoadedInitialGames = false;
+        let turnToastTimer = null;
+        let audioCtx = null;
+        let notifPrefs = { enabled: true, sound: true, bannerDismissed: false };
+
+        function loadNotifPrefs() {
+            const defaults = { enabled: true, sound: true, bannerDismissed: false };
+            try {
+                const raw = localStorage.getItem(NOTIF_PREFS_KEY);
+                if (!raw) return defaults;
+                const parsed = JSON.parse(raw);
+                return {
+                    enabled: parsed.enabled !== false,
+                    sound: parsed.sound !== false,
+                    bannerDismissed: Boolean(parsed.bannerDismissed)
+                };
+            } catch (_) {
+                return defaults;
+            }
+        }
+
+        function saveNotifPrefs() {
+            try {
+                localStorage.setItem(NOTIF_PREFS_KEY, JSON.stringify(notifPrefs));
+            } catch (err) {
+                console.warn("Could not save notification preferences:", err);
+            }
+        }
+
+        notifPrefs = loadNotifPrefs();
+
+        function isNotificationSupported() {
+            return typeof window !== 'undefined' && 'Notification' in window;
+        }
+
+        function getNotificationPermission() {
+            if (!isNotificationSupported()) return 'unsupported';
+            try {
+                return Notification.permission || 'default';
+            } catch (_) {
+                return 'unsupported';
+            }
+        }
+
+        function requestBrowserPermission() {
+            if (!isNotificationSupported()) return Promise.resolve('unsupported');
+            return new Promise((resolve) => {
+                try {
+                    const result = Notification.requestPermission((perm) => resolve(perm));
+                    if (result && typeof result.then === 'function') {
+                        result.then(resolve).catch(() => resolve(getNotificationPermission()));
+                    }
+                } catch (err) {
+                    console.warn('Notification permission request failed:', err);
+                    resolve(getNotificationPermission());
+                }
+            });
+        }
+
+        function unlockAudio() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return null;
+                if (!audioCtx) audioCtx = new AudioCtx();
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function playTurnChime() {
+            if (!notifPrefs.sound) return;
+            const ctx = unlockAudio();
+            if (!ctx) return;
+            try {
+                const now = ctx.currentTime;
+                const notes = [587.33, 880]; // Gentle D5 -> A5 chime
+                notes.forEach((freq, i) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.0001, now + i * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.14 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.38);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + i * 0.14);
+                    osc.stop(now + i * 0.14 + 0.4);
+                });
+            } catch (err) {
+                console.warn('Could not play turn chime:', err);
+            }
+        }
+
+        function setNotifFeedback(msg, tone = 'info') {
+            const el = document.getElementById('notif-feedback-msg');
+            if (!el) return;
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            el.textContent = msg;
+            el.className = tone === 'error'
+                ? 'text-xs font-semibold text-center text-red-600'
+                : (tone === 'success' ? 'text-xs font-semibold text-center text-emerald-700' : 'text-xs font-semibold text-center text-stone-600');
+            el.classList.remove('hidden');
+        }
+
+        function updateNotificationUI() {
+            const perm = getNotificationPermission();
+            const dot = document.getElementById('notif-status-dot');
+            const banner = document.getElementById('notif-prompt-banner');
+            const badge = document.getElementById('notif-permission-badge');
+            const enableBtn = document.getElementById('btn-enable-device-notif');
+            const enabledToggle = document.getElementById('toggle-notif-enabled');
+            const soundToggle = document.getElementById('toggle-notif-sound');
+            const helpEl = document.getElementById('notif-help-text');
+
+            if (enabledToggle) enabledToggle.checked = Boolean(notifPrefs.enabled);
+            if (soundToggle) soundToggle.checked = Boolean(notifPrefs.sound);
+
+            if (dot) {
+                if (!notifPrefs.enabled) {
+                    dot.className = 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-stone-400 border border-[#163127]';
+                } else if (perm === 'granted') {
+                    dot.className = 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#163127]';
+                } else if (perm === 'denied') {
+                    dot.className = 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-rose-400 border border-[#163127]';
+                } else {
+                    dot.className = 'absolute top-0.5 right-0.5 w-2 h-2 rounded-full bg-amber-400 border border-[#163127]';
+                }
+            }
+
+            if (banner) {
+                const showBanner = Boolean(
+                    currentAccount &&
+                    notifPrefs.enabled &&
+                    !notifPrefs.bannerDismissed &&
+                    perm === 'default'
+                );
+                banner.classList.toggle('hidden', !showBanner);
+            }
+
+            if (badge) {
+                if (!notifPrefs.enabled) {
+                    badge.textContent = 'Muted by you';
+                    badge.className = 'text-[11px] font-semibold text-stone-500';
+                } else if (perm === 'granted') {
+                    badge.textContent = 'Enabled on this device';
+                    badge.className = 'text-[11px] font-semibold text-emerald-700';
+                } else if (perm === 'denied') {
+                    badge.textContent = 'Blocked by browser settings';
+                    badge.className = 'text-[11px] font-semibold text-rose-600';
+                } else if (perm === 'unsupported') {
+                    badge.textContent = 'In-app alerts only in this browser';
+                    badge.className = 'text-[11px] font-semibold text-amber-700';
+                } else {
+                    badge.textContent = 'Tap below to allow device alerts';
+                    badge.className = 'text-[11px] font-semibold text-amber-700';
+                }
+            }
+
+            if (enableBtn) {
+                enableBtn.classList.toggle('hidden', perm === 'granted' || perm === 'unsupported');
+                enableBtn.textContent = perm === 'denied' ? 'Notifications Blocked in Browser' : 'Enable Device Notifications';
+                enableBtn.disabled = perm === 'denied';
+                enableBtn.classList.toggle('opacity-55', perm === 'denied');
+            }
+
+            if (helpEl) {
+                if (perm === 'denied') {
+                    helpEl.textContent = 'Your browser blocked notifications for this site. Open your browser site settings (lock icon in the address bar) and allow Notifications, then return here. In-app banners and chime alerts still work while open.';
+                } else if (perm === 'unsupported') {
+                    helpEl.textContent = 'This browser or embedded view does not support OS pop-up notifications. You will still get clickable in-app banners and chime alerts while the app is open. On iPhone/iPad, open the page in Safari and add it to your Home Screen for native alerts.';
+                } else {
+                    helpEl.textContent = 'Device alerts trigger whenever Herrewynen Scrabble is open or running in the background. On iPhone/iPad, add the page to your Home Screen for native alerts.';
+                }
+            }
+        }
+
+        async function sendBrowserNotification(title, body, gameId) {
+            if (!notifPrefs.enabled || getNotificationPermission() !== 'granted') return;
+            const tag = gameId ? `scrabble-turn-${gameId}` : 'scrabble-turn-test';
+            const targetUrl = getPwaStartUrl(gameId);
+
+            // Android Chrome prefers ServiceWorkerRegistration.showNotification when available
+            try {
+                if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof navigator.serviceWorker?.getRegistration === 'function') {
+                    const reg = await navigator.serviceWorker.getRegistration();
+                    if (reg && typeof reg.showNotification === 'function') {
+                        await reg.showNotification(title, {
+                            body,
+                            tag,
+                            renotify: true,
+                            data: { gameId, url: targetUrl }
+                        });
+                        return;
+                    }
+                }
+            } catch (swErr) {
+                console.warn('Service worker notification fallback:', swErr);
+            }
+
+            try {
+                const notif = new Notification(title, { body, tag });
+                notif.onclick = () => {
+                    try { window.focus(); } catch (_) {}
+                    if (gameId) openGame(gameId);
+                    notif.close();
+                };
+            } catch (err) {
+                console.warn('Device notification blocked or unsupported in this context:', err);
+            }
+        }
+
+        function showTurnToast(title, body, gameId = null) {
+            const toast = document.getElementById('turn-toast');
+            const titleEl = document.getElementById('turn-toast-title');
+            const bodyEl = document.getElementById('turn-toast-body');
+            const actionBtn = document.getElementById('turn-toast-action');
+            if (!toast || !titleEl || !bodyEl || !actionBtn) return;
+
+            titleEl.textContent = title;
+            bodyEl.textContent = body;
+
+            if (gameId) {
+                actionBtn.classList.remove('hidden');
+                actionBtn.onclick = () => {
+                    hideTurnToast();
+                    openGame(gameId);
+                };
+            } else {
+                actionBtn.classList.add('hidden');
+                actionBtn.onclick = null;
+            }
+
+            // Restart entrance animation cleanly
+            toast.classList.remove('hidden', 'toast-enter');
+            void toast.offsetWidth;
+            toast.classList.add('toast-enter');
+
+            if (turnToastTimer) clearTimeout(turnToastTimer);
+            turnToastTimer = setTimeout(hideTurnToast, 7000);
+        }
+
+        window.hideTurnToast = function() {
+            const toast = document.getElementById('turn-toast');
+            if (toast) toast.classList.add('hidden');
+            if (turnToastTimer) {
+                clearTimeout(turnToastTimer);
+                turnToastTimer = null;
+            }
+        };
+
+        function triggerTurnNotification(game) {
+            if (!notifPrefs.enabled || !currentAccount) return;
+
+            const opponents = (game.players || [])
+                .filter(p => p.usernameKey !== currentAccount.usernameKey)
+                .map(p => p.username || p.name || p.usernameKey)
+                .join(', ');
+            const lastEntry = Array.isArray(game.history) && game.history.length > 0
+                ? game.history[game.history.length - 1]
+                : null;
+            const lastByOther = lastEntry && (lastEntry.playerKey || normalizeUsername(lastEntry.player || '')) !== currentAccount.usernameKey;
+
+            const title = 'Your turn in Scrabble!';
+            const body = lastByOther
+                ? `${lastEntry.player}: ${lastEntry.detail}${typeof lastEntry.points === 'number' ? ` (+${lastEntry.points})` : ''} — vs. ${opponents}`
+                : `Your game vs. ${opponents} is waiting for your move.`;
+
+            const isActivelyViewingThisGame = currentGameId === game.id && document.visibilityState === 'visible';
+            if (isActivelyViewingThisGame) {
+                playTurnChime();
+                return;
+            }
+
+            playTurnChime();
+            showTurnToast(title, body, game.id);
+            sendBrowserNotification(title, body, game.id);
+        }
+
+        function checkForTurnTransitions(myGames) {
+            if (!currentAccount) return;
+            if (!hasLoadedInitialGames) {
+                knownGameTurnStates.clear();
+                myGames.forEach(g => {
+                    const isMyTurnNow = g.status === 'playing' && g.players?.[g.currentPlayerIdx]?.usernameKey === currentAccount.usernameKey;
+                    knownGameTurnStates.set(g.id, {
+                        isMyTurn: isMyTurnNow,
+                        turnNumber: g.turnNumber ?? 1,
+                        status: g.status
+                    });
+                });
+                hasLoadedInitialGames = true;
+                return;
+            }
+
+            const currentIds = new Set();
+            myGames.forEach(g => {
+                currentIds.add(g.id);
+                const isMyTurnNow = g.status === 'playing' && g.players?.[g.currentPlayerIdx]?.usernameKey === currentAccount.usernameKey;
+                const prev = knownGameTurnStates.get(g.id);
+
+                const flippedToMyTurn = Boolean(prev && !prev.isMyTurn && isMyTurnNow);
+                const newGameInvitedMyTurn = Boolean(
+                    !prev &&
+                    isMyTurnNow &&
+                    ((Array.isArray(g.history) && g.history.length > 0) ||
+                        (g.players?.[0]?.usernameKey && g.players[0].usernameKey !== currentAccount.usernameKey))
+                );
+
+                if (flippedToMyTurn || newGameInvitedMyTurn) {
+                    triggerTurnNotification(g);
+                }
+
+                knownGameTurnStates.set(g.id, {
+                    isMyTurn: isMyTurnNow,
+                    turnNumber: g.turnNumber ?? 1,
+                    status: g.status
+                });
+            });
+
+            // Prune deleted games
+            for (const key of knownGameTurnStates.keys()) {
+                if (!currentIds.has(key)) knownGameTurnStates.delete(key);
+            }
+        }
+
+        window.openNotificationModal = function() {
+            unlockAudio();
+            setNotifFeedback('');
+            updateNotificationUI();
+            const modal = document.getElementById('notif-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeNotificationModal = function() {
+            const modal = document.getElementById('notif-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            setNotifFeedback('');
+        };
+
+        window.enableDeviceNotifications = async function() {
+            unlockAudio();
+            notifPrefs.enabled = true;
+            notifPrefs.bannerDismissed = true;
+            saveNotifPrefs();
+
+            if (!isNotificationSupported()) {
+                updateNotificationUI();
+                setNotifFeedback('In-app turn banners & chimes are active.', 'info');
+                showTurnToast('In-App Alerts Active', 'You will get banners and chimes while this app is open.', null);
+                return;
+            }
+
+            const perm = await requestBrowserPermission();
+            updateNotificationUI();
+
+            if (perm === 'granted') {
+                setNotifFeedback('Device notifications enabled!', 'success');
+                playTurnChime();
+                sendBrowserNotification('Herrewynen Scrabble', "You'll be notified whenever it's your turn!", null);
+            } else if (perm === 'denied') {
+                setNotifFeedback('Blocked by browser settings. In-app banners still work.', 'error');
+            } else {
+                setNotifFeedback('Permission not granted yet.', 'info');
+            }
+        };
+
+        window.onToggleNotifEnabled = function(checked) {
+            notifPrefs.enabled = Boolean(checked);
+            saveNotifPrefs();
+            updateNotificationUI();
+        };
+
+        window.onToggleNotifSound = function(checked) {
+            notifPrefs.sound = Boolean(checked);
+            saveNotifPrefs();
+            if (checked) {
+                unlockAudio();
+                playTurnChime();
+            }
+        };
+
+        window.dismissNotifBanner = function() {
+            notifPrefs.bannerDismissed = true;
+            saveNotifPrefs();
+            updateNotificationUI();
+        };
+
+        window.sendTestNotification = function() {
+            unlockAudio();
+            const perm = getNotificationPermission();
+            playTurnChime();
+            showTurnToast('Test Notification', "You'll see this alert whenever a game changes to your turn.", null);
+            if (notifPrefs.enabled && perm === 'granted') {
+                sendBrowserNotification('Herrewynen Scrabble', "Test alert — you'll be notified when it's your turn!", null);
+                setNotifFeedback('Sent device notification & in-app alert!', 'success');
+            } else if (!notifPrefs.enabled) {
+                setNotifFeedback('Turn Alerts are toggled off above.', 'info');
+            } else if (perm === 'default') {
+                setNotifFeedback('Sent in-app alert. Tap Enable for OS pop-ups.', 'info');
+            } else {
+                setNotifFeedback('Sent in-app alert & chime!', 'success');
+            }
+        };
+
+        // --- Progressive Web App (PWA) Support ---
+        function isRunningStandalone() {
+            try {
+                return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                    || window.navigator.standalone === true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function isHttpHostable() {
+            try {
+                const proto = window.location.protocol;
+                const host = window.location.hostname;
+                const isSecureHost = proto === 'https:' || host === 'localhost' || host === '127.0.0.1';
+                return isSecureHost && window.self === window.top;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        function getCurrentPageFilename() {
+            try {
+                const path = window.location.pathname || '/';
+                if (path.endsWith('/')) return './';
+                const last = path.split('/').pop();
+                return last ? `./${last}` : './';
+            } catch (_) {
+                return './';
+            }
+        }
+
+        function getPwaStartUrl(gameId = null) {
+            try {
+                const base = window.location.href.split('#')[0].split('?')[0];
+                return gameId ? `${base}?game=${encodeURIComponent(gameId)}` : base;
+            } catch (_) {
+                return './';
+            }
+        }
+
+        function getSvgIconMarkup(size = 512, maskable = false) {
+            const box = maskable ? { x: 24, y: 24, w: 80, h: 80, sY: 75, nX: 89, nY: 92, sFs: 48, nFs: 15, shadow: 4 }
+                : { x: 20, y: 17, w: 88, h: 88, sY: 77, nX: 91, nY: 92, sFs: 56, nFs: 18, shadow: 6 };
+            const rx = maskable ? 0 : 28;
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 128 128">`
+                + `<rect width="128" height="128" rx="${rx}" fill="#163127"/>`
+                + `<rect x="${box.x}" y="${box.y + box.shadow}" width="${box.w}" height="${box.h}" rx="16" fill="#b6945b"/>`
+                + `<rect x="${box.x}" y="${box.y}" width="${box.w}" height="${box.h}" rx="16" fill="#f5e4c3" stroke="#e3ca98" stroke-width="2"/>`
+                + `<text x="61" y="${box.sY}" font-family="Inter,Arial,sans-serif" font-size="${box.sFs}" font-weight="800" text-anchor="middle" fill="#241a12">S</text>`
+                + `<text x="${box.nX}" y="${box.nY}" font-family="Inter,Arial,sans-serif" font-size="${box.nFs}" font-weight="700" text-anchor="middle" fill="#4a392a">1</text>`
+                + `</svg>`;
+        }
+
+        function drawRoundedRectPath(ctx, x, y, w, h, r) {
+            const radius = Math.min(r, w / 2, h / 2);
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + w, y, x + w, y + h, radius);
+            ctx.arcTo(x + w, y + h, x, y + h, radius);
+            ctx.arcTo(x, y + h, x, y, radius);
+            ctx.arcTo(x, y, x + w, y, radius);
+            ctx.closePath();
+        }
+
+        function buildAppIconCanvas(size, maskable = false) {
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return canvas;
+
+            // Rich forest green background gradient matching header
+            const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+            bgGrad.addColorStop(0, '#163127');
+            bgGrad.addColorStop(0.55, '#1f4436');
+            bgGrad.addColorStop(1, '#122920');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Subtle warm radial glow behind the tile
+            const glow = ctx.createRadialGradient(size * 0.5, size * 0.45, size * 0.05, size * 0.5, size * 0.45, size * 0.55);
+            glow.addColorStop(0, 'rgba(248, 230, 194, 0.14)');
+            glow.addColorStop(1, 'rgba(22, 49, 39, 0)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, size, size);
+
+            // Center Scrabble tile (kept well inside Android's 80% safe zone when maskable)
+            const tileRatio = maskable ? 0.58 : 0.68;
+            const tileW = size * tileRatio;
+            const tileX = (size - tileW) / 2;
+            const tileY = (size - tileW) / 2 - size * 0.02;
+            const tileR = tileW * 0.18;
+            const depth = Math.max(3, tileW * 0.065);
+
+            // Drop shadow
+            ctx.save();
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+            drawRoundedRectPath(ctx, tileX, tileY + depth * 1.45, tileW, tileW, tileR);
+            ctx.fill();
+            ctx.restore();
+
+            // Tile lower lip
+            ctx.fillStyle = '#b49257';
+            drawRoundedRectPath(ctx, tileX, tileY + depth, tileW, tileW, tileR);
+            ctx.fill();
+
+            // Tile top ivory-maple surface
+            const tileGrad = ctx.createLinearGradient(tileX, tileY, tileX + tileW, tileY + tileW);
+            tileGrad.addColorStop(0, '#fffaf0');
+            tileGrad.addColorStop(1, '#e8cfa0');
+            ctx.fillStyle = tileGrad;
+            drawRoundedRectPath(ctx, tileX, tileY, tileW, tileW, tileR);
+            ctx.fill();
+
+            ctx.lineWidth = Math.max(1.5, size * 0.012);
+            ctx.strokeStyle = 'rgba(255, 252, 244, 0.9)';
+            ctx.stroke();
+
+            // Letter "S"
+            ctx.fillStyle = '#241a12';
+            ctx.font = `800 ${Math.round(tileW * 0.62)}px Inter, system-ui, -apple-system, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('S', tileX + tileW * 0.47, tileY + tileW * 0.5);
+
+            // Small point value "1"
+            ctx.fillStyle = '#4a392a';
+            ctx.font = `700 ${Math.round(tileW * 0.19)}px Inter, system-ui, -apple-system, sans-serif`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText('1', tileX + tileW * 0.87, tileY + tileW * 0.88);
+
+            return canvas;
+        }
+
+        function canvasToBlob(canvas) {
+            return new Promise((resolve) => {
+                if (!canvas || typeof canvas.toBlob !== 'function') {
+                    resolve(null);
+                    return;
+                }
+                canvas.toBlob((blob) => resolve(blob), 'image/png');
+            });
+        }
+
+        async function generatePwaIcons() {
+            try {
+                const c180 = buildAppIconCanvas(180, false);
+                const c192 = buildAppIconCanvas(192, false);
+                const c512 = buildAppIconCanvas(512, false);
+                const cMask = buildAppIconCanvas(512, true);
+
+                // Dynamically apply crisp PNG apple-touch-icon for iPhone/iPad Safari
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                if (appleLink && typeof c180.toDataURL === 'function') {
+                    appleLink.href = c180.toDataURL('image/png');
+                }
+
+                const [b192, b512, bMask] = await Promise.all([
+                    canvasToBlob(c192),
+                    canvasToBlob(c512),
+                    canvasToBlob(cMask)
+                ]);
+                pwaIcons.icon192 = b192;
+                pwaIcons.icon512 = b512;
+                pwaIcons.maskable512 = bMask;
+
+                if (b192) {
+                    if (pwaIcons.previewUrl) URL.revokeObjectURL(pwaIcons.previewUrl);
+                    pwaIcons.previewUrl = URL.createObjectURL(b192);
+                    const img = document.getElementById('install-modal-icon');
+                    const fallback = document.getElementById('install-modal-icon-fallback');
+                    if (img) {
+                        img.src = pwaIcons.previewUrl;
+                        img.classList.remove('hidden');
+                        if (fallback) fallback.classList.add('hidden');
+                    }
+                }
+            } catch (err) {
+                console.warn('Could not generate PWA icons:', err);
+            }
+        }
+
+        function buildManifestObject(useExternalFiles) {
+            const pageFile = getCurrentPageFilename();
+            const isHttp = window.location.protocol === 'https:' || window.location.protocol === 'http:';
+            const icons = useExternalFiles
+                ? [
+                    { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+                    { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+                    { src: './icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+                ]
+                : [
+                    { src: `data:image/svg+xml,${encodeURIComponent(getSvgIconMarkup(192, false))}`, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+                    { src: `data:image/svg+xml,${encodeURIComponent(getSvgIconMarkup(512, false))}`, sizes: '512x512', type: 'image/svg+xml', purpose: 'any' },
+                    { src: `data:image/svg+xml,${encodeURIComponent(getSvgIconMarkup(512, true))}`, sizes: '512x512', type: 'image/svg+xml', purpose: 'maskable' }
+                ];
+
+            const manifest = {
+                id: useExternalFiles ? pageFile : (isHttp ? window.location.pathname || './' : 'herrewynen-scrabble'),
+                name: 'Herrewynen Scrabble',
+                short_name: 'Scrabble',
+                description: 'Play asynchronous Scrabble with friends on phone and laptop.',
+                start_url: useExternalFiles ? pageFile : (isHttp ? window.location.href : './'),
+                display: 'standalone',
+                orientation: 'any',
+                background_color: '#163127',
+                theme_color: '#163127',
+                categories: ['games', 'entertainment'],
+                icons
+            };
+            if (useExternalFiles) {
+                manifest.scope = './';
+            } else if (isHttp) {
+                try {
+                    manifest.scope = new URL('./', window.location.href).href;
+                } catch (_) {}
+            }
+            return manifest;
+        }
+
+        function buildServiceWorkerSource() {
+            const pageFile = getCurrentPageFilename();
+            const shellList = [...new Set(['./', pageFile, './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'])];
+            return [
+                "const CACHE_NAME = 'herrewynen-scrabble-v1';",
+                `const APP_SHELL = ${JSON.stringify(shellList)};`,
+                `const FALLBACK_PAGE = ${JSON.stringify(pageFile)};`,
+                "",
+                "self.addEventListener('install', (event) => {",
+                "    event.waitUntil(",
+                "        caches.open(CACHE_NAME).then(async (cache) => {",
+                "            await Promise.allSettled(APP_SHELL.map((url) => cache.add(url)));",
+                "        })",
+                "    );",
+                "    self.skipWaiting();",
+                "});",
+                "",
+                "self.addEventListener('activate', (event) => {",
+                "    event.waitUntil(",
+                "        caches.keys().then((keys) =>",
+                "            Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))",
+                "        ).then(() => self.clients.claim())",
+                "    );",
+                "});",
+                "",
+                "self.addEventListener('fetch', (event) => {",
+                "    const req = event.request;",
+                "    if (req.method !== 'GET') return;",
+                "    const url = new URL(req.url);",
+                "    // Only cache same-origin files; let Firebase and Dictionary API hit the network live",
+                "    if (url.origin !== self.location.origin) return;",
+                "",
+                "    if (req.mode === 'navigate') {",
+                "        event.respondWith(",
+                "            fetch(req).then((res) => {",
+                "                if (res && res.ok) {",
+                "                    const copy = res.clone();",
+                "                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));",
+                "                }",
+                "                return res;",
+                "            }).catch(() => caches.match(req).then((hit) => hit || caches.match(FALLBACK_PAGE) || caches.match('./')))",
+                "        );",
+                "        return;",
+                "    }",
+                "",
+                "    event.respondWith(",
+                "        caches.match(req).then((cached) => {",
+                "            const networkFetch = fetch(req).then((res) => {",
+                "                if (res && res.ok) {",
+                "                    const copy = res.clone();",
+                "                    caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));",
+                "                }",
+                "                return res;",
+                "            }).catch(() => cached);",
+                "            return cached || networkFetch;",
+                "        })",
+                "    );",
+                "});",
+                "",
+                "self.addEventListener('notificationclick', (event) => {",
+                "    event.notification.close();",
+                "    const data = event.notification.data || {};",
+                "    const targetUrl = data.url || FALLBACK_PAGE;",
+                "    const gameId = data.gameId || null;",
+                "    event.waitUntil(",
+                "        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {",
+                "            for (const client of clients) {",
+                "                if (client.url.startsWith(self.location.origin) && 'focus' in client) {",
+                "                    if (gameId) client.postMessage({ type: 'OPEN_GAME', gameId });",
+                "                    return client.focus();",
+                "                }",
+                "            }",
+                "            if (self.clients.openWindow) return self.clients.openWindow(targetUrl);",
+                "        })",
+                "    );",
+                "});"
+            ].join('\n');
+        }
+
+        function attachManifestLink(href) {
+            let link = document.getElementById('pwa-manifest-link');
+            if (!link) {
+                link = document.createElement('link');
+                link.id = 'pwa-manifest-link';
+                link.rel = 'manifest';
+                document.head.appendChild(link);
+            }
+            link.href = href;
+        }
+
+        async function initPwa() {
+            pwaInstalled = isRunningStandalone();
+            generatePwaIcons();
+
+            if (window.matchMedia) {
+                const mq = window.matchMedia('(display-mode: standalone)');
+                const onChange = () => {
+                    pwaInstalled = isRunningStandalone();
+                    updateInstallUI();
+                };
+                if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+                else if (typeof mq.addListener === 'function') mq.addListener(onChange);
+            }
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                updateInstallUI();
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                pwaInstalled = true;
+                updateInstallUI();
+                setInstallFeedback('Installed! Launch Herrewynen Scrabble from your home screen.', 'success');
+            });
+
+            // Handle deep-link messages sent when tapping a notification managed by sw.js
+            if ('serviceWorker' in navigator && typeof navigator.serviceWorker?.addEventListener === 'function') {
+                navigator.serviceWorker.addEventListener('message', (event) => {
+                    const msg = event.data;
+                    if (msg && msg.type === 'OPEN_GAME' && msg.gameId && currentAccount) {
+                        openGame(msg.gameId);
+                    }
+                });
+            }
+
+            // When hosted directly over HTTPS/localhost, detect optional companion PWA files
+            if (isHttpHostable()) {
+                try {
+                    const mRes = await fetch('./manifest.webmanifest', { cache: 'no-store' });
+                    const mType = mRes.headers.get('content-type') || '';
+                    if (mRes.ok && /json|manifest/i.test(mType)) {
+                        const parsed = await mRes.json();
+                        if (parsed && (parsed.name || parsed.short_name)) {
+                            hasExternalManifest = true;
+                            attachManifestLink('./manifest.webmanifest');
+                        }
+                    }
+                } catch (_) {}
+
+                if ('serviceWorker' in navigator) {
+                    try {
+                        const swRes = await fetch('./sw.js', { cache: 'no-store' });
+                        const swType = swRes.headers.get('content-type') || '';
+                        if (swRes.ok && /javascript|ecmascript/i.test(swType)) {
+                            await navigator.serviceWorker.register('./sw.js', { scope: './' });
+                            hasExternalSw = true;
+                        }
+                    } catch (swErr) {
+                        console.warn('Service worker registration skipped:', swErr);
+                    }
+                }
+            }
+
+            // Fallback inline manifest for single-file usage when no hosted manifest.webmanifest exists
+            if (!hasExternalManifest) {
+                try {
+                    const manifestJson = JSON.stringify(buildManifestObject(false), null, 2);
+                    const blob = new Blob([manifestJson], { type: 'application/manifest+json' });
+                    if (pwaManifestBlobUrl) URL.revokeObjectURL(pwaManifestBlobUrl);
+                    pwaManifestBlobUrl = URL.createObjectURL(blob);
+                    attachManifestLink(pwaManifestBlobUrl);
+                } catch (err) {
+                    console.warn('Could not attach inline manifest:', err);
+                }
+            }
+
+            updateInstallUI();
+        }
+
+        function detectInstallPlatform() {
+            const ua = navigator.userAgent || '';
+            const isIpadOs = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+            if (/iPhone|iPad|iPod/i.test(ua) || isIpadOs) return 'ios';
+            if (/Android/i.test(ua)) return 'android';
+            return 'desktop';
+        }
+
+        function setInstallFeedback(msg, tone = 'info') {
+            const el = document.getElementById('install-feedback-msg');
+            if (!el) return;
+            if (!msg) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            el.textContent = msg;
+            el.className = tone === 'error'
+                ? 'text-xs font-semibold text-center text-red-600'
+                : (tone === 'success' ? 'text-xs font-semibold text-center text-emerald-700' : 'text-xs font-semibold text-center text-stone-600');
+            el.classList.remove('hidden');
+        }
+
+        function updateInstallUI() {
+            const headerBtn = document.getElementById('btn-install-app');
+            const authBtn = document.getElementById('btn-auth-install');
+            const triggerBtn = document.getElementById('btn-trigger-install');
+            const alreadyNote = document.getElementById('install-already-note');
+            const statusBadge = document.getElementById('install-status-badge');
+            const hostingStatus = document.getElementById('pwa-hosting-status');
+
+            const installed = isRunningStandalone() || pwaInstalled;
+            if (headerBtn) headerBtn.classList.toggle('hidden', installed);
+            if (authBtn) authBtn.classList.toggle('hidden', installed);
+            if (triggerBtn) triggerBtn.classList.toggle('hidden', installed || !deferredInstallPrompt);
+            if (alreadyNote) alreadyNote.classList.toggle('hidden', !installed);
+
+            if (statusBadge) {
+                if (installed) {
+                    statusBadge.textContent = 'Installed on this device';
+                    statusBadge.className = 'text-[11px] font-semibold text-emerald-700';
+                } else if (deferredInstallPrompt) {
+                    statusBadge.textContent = 'Ready for one-tap install';
+                    statusBadge.className = 'text-[11px] font-semibold text-emerald-700';
+                } else {
+                    statusBadge.textContent = 'Save to your home screen';
+                    statusBadge.className = 'text-[11px] font-semibold text-amber-700';
+                }
+            }
+
+            if (hostingStatus) {
+                if (hasExternalManifest && hasExternalSw) {
+                    hostingStatus.textContent = 'Full PWA files detected and active on this host (manifest + offline service worker).';
+                    hostingStatus.className = 'text-[11px] font-semibold text-emerald-800 leading-snug';
+                } else {
+                    hostingStatus.textContent = 'For full offline caching and native Android WebAPK installs, save these files next to this HTML file on an HTTPS host (like Netlify, Vercel, GitHub Pages, or Firebase Hosting).';
+                    hostingStatus.className = 'text-[11px] text-stone-600 leading-snug';
+                }
+            }
+
+            const platform = detectInstallPlatform();
+            ['ios', 'android', 'desktop'].forEach((p) => {
+                const card = document.getElementById(`install-guide-${p}`);
+                if (!card) return;
+                const isCurrent = p === platform;
+                card.classList.toggle('border-emerald-300', isCurrent);
+                card.classList.toggle('bg-emerald-50/60', isCurrent);
+                card.classList.toggle('border-stone-200', !isCurrent);
+                card.classList.toggle('bg-stone-50', !isCurrent);
+                const pill = card.querySelector('.install-current-pill');
+                if (pill) pill.classList.toggle('hidden', !isCurrent);
+            });
+        }
+
+        window.openInstallModal = function() {
+            setInstallFeedback('');
+            updateInstallUI();
+            const modal = document.getElementById('install-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeInstallModal = function() {
+            const modal = document.getElementById('install-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            setInstallFeedback('');
+        };
+
+        window.triggerPwaInstall = async function() {
+            if (!deferredInstallPrompt) return;
+            try {
+                deferredInstallPrompt.prompt();
+                const choice = await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                if (choice && choice.outcome === 'accepted') {
+                    pwaInstalled = true;
+                    setInstallFeedback('Installing Herrewynen Scrabble...', 'success');
+                } else {
+                    setInstallFeedback('Install canceled — you can install anytime from the header.', 'info');
+                }
+            } catch (err) {
+                console.warn('Install prompt failed:', err);
+                setInstallFeedback('Use your browser menu to add this app to your home screen.', 'error');
+            }
+            updateInstallUI();
+        };
+
+        function downloadBlobFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+        }
+
+        window.downloadPwaFile = async function(kind) {
+            try {
+                if (kind === 'manifest') {
+                    const blob = new Blob([JSON.stringify(buildManifestObject(true), null, 2)], { type: 'application/manifest+json' });
+                    downloadBlobFile(blob, 'manifest.webmanifest');
+                    setInstallFeedback('Downloaded manifest.webmanifest', 'success');
+                } else if (kind === 'sw') {
+                    const blob = new Blob([buildServiceWorkerSource()], { type: 'text/javascript' });
+                    downloadBlobFile(blob, 'sw.js');
+                    setInstallFeedback('Downloaded sw.js', 'success');
+                } else if (kind === 'icon192') {
+                    const blob = pwaIcons.icon192 || await canvasToBlob(buildAppIconCanvas(192, false));
+                    if (blob) downloadBlobFile(blob, 'icon-192.png');
+                    setInstallFeedback('Downloaded icon-192.png', 'success');
+                } else if (kind === 'icon512') {
+                    const blob = pwaIcons.icon512 || await canvasToBlob(buildAppIconCanvas(512, false));
+                    if (blob) downloadBlobFile(blob, 'icon-512.png');
+                    setInstallFeedback('Downloaded icon-512.png', 'success');
+                } else if (kind === 'maskable512') {
+                    const blob = pwaIcons.maskable512 || await canvasToBlob(buildAppIconCanvas(512, true));
+                    if (blob) downloadBlobFile(blob, 'icon-maskable-512.png');
+                    setInstallFeedback('Downloaded icon-maskable-512.png', 'success');
+                }
+            } catch (err) {
+                console.error('PWA file download failed:', err);
+                setInstallFeedback('Could not generate download. Please try again.', 'error');
+            }
+        };
+
+        // --- Mobile Board Zoom & Pan State ---
+        const MIN_BOARD_ZOOM = 1;
+        const MAX_BOARD_ZOOM = 2.75;
+        let boardZoom = 1;
+        let boardPanX = 0;
+        let boardPanY = 0;
+        let boardPanState = null;
+        let boardPinchState = null;
+        let lastPanEndTime = 0;
+        let dragAutoPanRaf = null;
 
         const AVATAR_COLOR_CLASSES = [
             'bg-emerald-600 text-white',
@@ -899,6 +2142,7 @@
         function subscribeToUsers() {
             if (usersListUnsubscribe) usersListUnsubscribe();
             usersListUnsubscribe = onSnapshot(getUsersColRef(), (snap) => {
+                if (!currentAccount) return;
                 const nextMap = new Map();
                 const list = [];
                 snap.forEach(d => {
@@ -1518,15 +2762,29 @@
             const uid = fbUser?.uid;
             cleanupDragState();
             closePlayerProfile();
+            closeNotificationModal();
+            closeInstallModal();
+            hideTurnToast();
+            ['gameover-modal', 'history-modal', 'new-game-modal', 'blank-modal', 'exchange-modal'].forEach(id => {
+                const modal = document.getElementById(id);
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
             if (gameUnsubscribe) { gameUnsubscribe(); gameUnsubscribe = null; }
             if (gamesListUnsubscribe) { gamesListUnsubscribe(); gamesListUnsubscribe = null; }
             if (usersListUnsubscribe) { usersListUnsubscribe(); usersListUnsubscribe = null; }
             usersByKey.clear();
             allGamesCache = [];
+            knownGameTurnStates.clear();
+            hasLoadedInitialGames = false;
+            document.title = BASE_PAGE_TITLE;
             currentAccount = null;
             currentGameId = null;
             myRackIdxOffset = -1;
             selectedRackIdx = null;
+            isPlayingTurn = false;
             tempMoveValidationToken++;
 
             clearLocalSession();
@@ -1542,149 +2800,240 @@
             showAuthForm();
             document.getElementById('auth-error-msg').classList.add('hidden');
             document.getElementById('user-badge').classList.add('hidden');
+            document.getElementById('btn-notifications').classList.add('hidden');
+            document.getElementById('notif-prompt-banner').classList.add('hidden');
             document.getElementById('btn-back-lobby').classList.add('hidden');
             document.getElementById('tiles-left-badge').classList.add('hidden');
             document.getElementById('btn-logout').classList.add('hidden');
+            const installBtn = document.getElementById('btn-install-app');
+            if (installBtn) installBtn.classList.remove('max-sm:hidden');
+            updateInstallUI();
             document.getElementById('auth-pin').value = '';
         };
 
         function enterLobby() {
             document.getElementById('auth-view').classList.add('hidden');
             document.getElementById('user-badge').classList.remove('hidden');
+            document.getElementById('btn-notifications').classList.remove('hidden');
             updateHeaderBadge();
+            updateNotificationUI();
+            updateInstallUI();
             document.getElementById('btn-logout').classList.remove('hidden');
             switchLobbyTab('games');
             showLobby();
             subscribeToUsers();
             subscribeToLobbyGames();
             renderFriendsList();
+
+            // Open the game directly if launched from a turn notification link (?game=...)
+            if (pendingGameIdFromUrl) {
+                const targetId = pendingGameIdFromUrl;
+                pendingGameIdFromUrl = null;
+                try {
+                    window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+                } catch (_) {}
+                openGame(targetId);
+            }
         }
+
+        window.showLobby = function() {
+            cleanupDragState();
+            resetBoardZoom(false);
+            if (gameUnsubscribe) {
+                gameUnsubscribe();
+                gameUnsubscribe = null;
+            }
+            currentGameId = null;
+            myRackIdxOffset = -1;
+            selectedRackIdx = null;
+            isPlayingTurn = false;
+            tempMoveValid = false;
+            tempMoveValidationToken++;
+
+            ['gameover-modal', 'history-modal', 'exchange-modal', 'blank-modal'].forEach(id => {
+                const modal = document.getElementById(id);
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            });
+
+            const gameView = document.getElementById('game-view');
+            gameView.classList.add('hidden');
+            gameView.classList.remove('flex');
+
+            const lobbyView = document.getElementById('lobby-view');
+            lobbyView.classList.remove('hidden');
+            lobbyView.classList.add('flex');
+
+            const subtitle = document.getElementById('lobby-subtitle');
+            if (subtitle && currentAccount) {
+                subtitle.textContent = `Signed in as ${currentAccount.username}`;
+            }
+
+            document.getElementById('btn-back-lobby').classList.add('hidden');
+            document.getElementById('tiles-left-badge').classList.add('hidden');
+            const installBtn = document.getElementById('btn-install-app');
+            if (installBtn) installBtn.classList.remove('max-sm:hidden');
+            updateInstallUI();
+            updateNotificationUI();
+            updateHeaderBadge();
+        };
 
         window.switchLobbyTab = function(tab) {
             const gamesPanel = document.getElementById('lobby-games-panel');
             const friendsPanel = document.getElementById('lobby-friends-panel');
-            const gamesBtn = document.getElementById('lobby-tab-games');
-            const friendsBtn = document.getElementById('lobby-tab-friends');
-            if (tab === 'games') {
-                gamesPanel.classList.remove('hidden');
-                gamesPanel.classList.add('flex');
-                friendsPanel.classList.add('hidden');
-                friendsPanel.classList.remove('flex');
-                gamesBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5';
-                friendsBtn.className = 'py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5';
-            } else {
-                friendsPanel.classList.remove('hidden');
-                friendsPanel.classList.add('flex');
+            const gamesTab = document.getElementById('lobby-tab-games');
+            const friendsTab = document.getElementById('lobby-tab-friends');
+            if (!gamesPanel || !friendsPanel || !gamesTab || !friendsTab) return;
+
+            if (tab === 'friends') {
                 gamesPanel.classList.add('hidden');
                 gamesPanel.classList.remove('flex');
-                friendsBtn.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5';
-                gamesBtn.className = 'py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5';
+                friendsPanel.classList.remove('hidden');
+                friendsPanel.classList.add('flex');
+                friendsTab.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5';
+                gamesTab.className = 'py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5';
+            } else {
+                friendsPanel.classList.add('hidden');
+                friendsPanel.classList.remove('flex');
+                gamesPanel.classList.remove('hidden');
+                gamesPanel.classList.add('flex');
+                gamesTab.className = 'py-2 rounded-lg text-xs font-bold bg-white text-emerald-800 shadow-sm transition flex items-center justify-center gap-1.5';
+                friendsTab.className = 'py-2 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-800 transition flex items-center justify-center gap-1.5';
             }
         };
 
         window.openHistoryModal = function() {
             const modal = document.getElementById('history-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
         };
 
         window.closeHistoryModal = function() {
             const modal = document.getElementById('history-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
         };
 
-        window.showLobby = function() {
-            cleanupDragState();
-            if (gameUnsubscribe) { gameUnsubscribe(); gameUnsubscribe = null; }
-            currentGameId = null;
-            myRackIdxOffset = -1;
-            selectedRackIdx = null;
-            tempMoveValid = false;
-            tempMoveValidationToken++;
-            document.getElementById('history-modal').classList.add('hidden');
-            document.getElementById('history-modal').classList.remove('flex');
-            document.getElementById('gameover-modal').classList.add('hidden');
-            document.getElementById('gameover-modal').classList.remove('flex');
-            document.getElementById('game-view').classList.add('hidden');
-            document.getElementById('game-view').classList.remove('flex');
-            document.getElementById('lobby-view').classList.remove('hidden');
-            document.getElementById('lobby-view').classList.add('flex');
-            document.getElementById('btn-back-lobby').classList.add('hidden');
-            document.getElementById('tiles-left-badge').classList.add('hidden');
-        };
-
-        // --- Friends Search & Management ---
         window.searchUsers = async function() {
-            const query = normalizeUsername(document.getElementById('friend-search-input').value);
+            if (!currentAccount || !db) return;
+            const input = document.getElementById('friend-search-input');
             const resultsEl = document.getElementById('friend-search-results');
-            if (!query) {
-                resultsEl.innerHTML = '';
+            if (!input || !resultsEl) return;
+
+            const raw = input.value.trim();
+            const q = normalizeUsername(raw);
+            if (!q) {
+                resultsEl.innerHTML = '<p class="text-xs text-stone-400 italic text-center py-2">Enter a username to search.</p>';
                 return;
             }
-            resultsEl.innerHTML = '<p class="text-xs text-stone-400 text-center">Searching...</p>';
+
+            resultsEl.innerHTML = '<p class="text-xs text-stone-400 text-center py-2">Searching...</p>';
             try {
-                const snap = await getDocs(getUsersColRef());
-                allUsersCache = [];
-                snap.forEach(d => allUsersCache.push(d.data()));
-                const matches = allUsersCache.filter(u =>
+                let pool = allUsersCache;
+                if (!pool || pool.length === 0) {
+                    const snap = await getDocs(getUsersColRef());
+                    pool = [];
+                    snap.forEach(d => {
+                        const data = d.data();
+                        const profile = {
+                            usernameKey: data.usernameKey,
+                            username: data.username,
+                            avatar: data.avatar || null,
+                            stats: data.stats || null
+                        };
+                        usersByKey.set(data.usernameKey, profile);
+                        pool.push(profile);
+                    });
+                    allUsersCache = pool;
+                }
+
+                const matches = pool.filter(u =>
+                    u.usernameKey &&
                     u.usernameKey !== currentAccount.usernameKey &&
-                    u.usernameKey.includes(query)
+                    (u.usernameKey.includes(q) || (u.username || '').toLowerCase().includes(raw.toLowerCase()))
                 );
 
                 if (matches.length === 0) {
-                    resultsEl.innerHTML = '<p class="text-xs text-stone-400 text-center">No matching usernames found.</p>';
+                    resultsEl.innerHTML = '<p class="text-xs text-stone-400 italic text-center py-2">No matching players found.</p>';
                     return;
                 }
 
                 resultsEl.innerHTML = '';
-                matches.slice(0, 6).forEach(u => {
-                    usersByKey.set(u.usernameKey, {
-                        usernameKey: u.usernameKey,
-                        username: u.username,
-                        avatar: u.avatar || null,
-                        stats: u.stats || null
-                    });
-                    const isFriend = currentAccount.friends.some(f => f.usernameKey === u.usernameKey);
+                const friendKeys = new Set((currentAccount.friends || []).map(f => f.usernameKey));
+                matches.forEach(u => {
+                    const alreadyFriend = friendKeys.has(u.usernameKey);
                     const row = document.createElement('div');
-                    row.className = 'flex items-center justify-between gap-2 bg-stone-50 px-3 py-2 rounded-xl border border-stone-200';
+                    row.className = 'flex items-center justify-between gap-2 bg-stone-50 px-2.5 py-2 rounded-xl border border-stone-100 text-xs';
                     row.innerHTML = `
-                        <button type="button" class="profile-trigger flex items-center gap-2 min-w-0 flex-1 text-left hover:opacity-80 transition">
-                            ${buildAvatarMarkup(u.usernameKey, u.username, 'w-7 h-7', 'text-xs')}
-                            <span class="font-bold text-stone-800 text-sm truncate hover:underline">${escapeHtml(u.username)}</span>
+                        <button type="button" class="profile-trigger flex items-center gap-2 min-w-0 flex-1 text-left hover:opacity-85 transition">
+                            ${buildAvatarMarkup(u.usernameKey, u.username, 'w-7 h-7', 'text-[10px]')}
+                            <span class="font-bold text-stone-800 truncate hover:text-emerald-700 hover:underline">${escapeHtml(u.username)}</span>
                         </button>
-                        <button type="button" class="add-friend-btn shrink-0 text-xs font-bold px-2.5 py-1 rounded-lg ${isFriend ? 'bg-stone-200 text-stone-500 cursor-default' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}" ${isFriend ? 'disabled' : ''}>
-                            ${isFriend ? 'Added' : '+ Add'}
-                        </button>
+                        ${alreadyFriend
+                            ? '<span class="shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg">Added</span>'
+                            : '<button type="button" class="add-friend-btn shrink-0 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold px-2.5 py-1 rounded-lg transition">Add</button>'
+                        }
                     `;
                     row.querySelector('.profile-trigger').onclick = () => openPlayerProfile(u.usernameKey, u.username);
-                    if (!isFriend) {
-                        row.querySelector('.add-friend-btn').onclick = () => addFriend(u.usernameKey, u.username);
+                    const addBtn = row.querySelector('.add-friend-btn');
+                    if (addBtn) {
+                        addBtn.onclick = () => addFriend(u.usernameKey, u.username, addBtn);
                     }
                     resultsEl.appendChild(row);
                 });
             } catch (err) {
-                console.error("User search failed:", err);
-                resultsEl.innerHTML = '<p class="text-xs text-red-500 text-center">Search failed.</p>';
+                console.error('User search failed:', err);
+                resultsEl.innerHTML = '<p class="text-xs text-red-600 font-semibold text-center py-2">Could not search users right now.</p>';
             }
         };
 
-        async function addFriend(usernameKey, username) {
-            if (currentAccount.friends.some(f => f.usernameKey === usernameKey)) return;
+        window.addFriend = async function(usernameKey, username, btnEl = null) {
+            if (!currentAccount || !db || !usernameKey) return;
+            const existing = currentAccount.friends || [];
+            if (existing.some(f => f.usernameKey === usernameKey)) return;
+
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.textContent = 'Adding...';
+            }
+            const updatedFriends = [...existing, { usernameKey, username: username || usernameKey }];
             try {
-                const updatedFriends = [...currentAccount.friends, { usernameKey, username }];
                 await updateDoc(getUserDocRef(currentAccount.usernameKey), { friends: updatedFriends });
                 currentAccount.friends = updatedFriends;
                 renderFriendsList();
-                searchUsers();
+                if (btnEl) {
+                    const badge = document.createElement('span');
+                    badge.className = 'shrink-0 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg';
+                    badge.textContent = 'Added';
+                    btnEl.replaceWith(badge);
+                }
+                refreshOpenProfileModal();
             } catch (err) {
-                console.error("Failed to add friend:", err);
+                console.error('Failed to add friend:', err);
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = 'Add';
+                }
                 const resultsEl = document.getElementById('friend-search-results');
-                resultsEl.innerHTML = '<p class="text-xs text-red-500 text-center">Could not add friend. Check connection or rules.</p>';
+                if (resultsEl) {
+                    const errNote = document.createElement('p');
+                    errNote.className = 'text-xs text-red-600 font-semibold text-center py-1';
+                    errNote.textContent = err.code === 'permission-denied'
+                        ? 'Firestore blocked adding friend (permission-denied).'
+                        : 'Could not add friend. Please try again.';
+                    resultsEl.prepend(errNote);
+                }
             }
-        }
+        };
 
         function renderFriendsList() {
+            if (!currentAccount) return;
             const el = document.getElementById('friends-list');
             const friends = currentAccount.friends || [];
             document.getElementById('friends-count').textContent = friends.length;
@@ -1716,7 +3065,10 @@
         // --- Lobby Games List & Creating Games ---
         function subscribeToLobbyGames() {
             if (gamesListUnsubscribe) gamesListUnsubscribe();
+            knownGameTurnStates.clear();
+            hasLoadedInitialGames = false;
             gamesListUnsubscribe = onSnapshot(getGamesColRef(), (snap) => {
+                if (!currentAccount) return;
                 const allGames = [];
                 const myGames = [];
                 snap.forEach(d => {
@@ -1728,19 +3080,23 @@
                 });
                 allGamesCache = allGames;
                 myGames.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+                checkForTurnTransitions(myGames);
                 renderLobbyGames(myGames);
                 refreshOpenProfileModal();
             }, (err) => console.error("Lobby sync error:", err));
         }
 
         function renderLobbyGames(games) {
+            if (!currentAccount) return;
             const yourTurnEl = document.getElementById('your-turn-list');
             const waitingEl = document.getElementById('waiting-turn-list');
             const completedEl = document.getElementById('completed-games-list');
 
-            const yourTurn = games.filter(g => g.status === 'playing' && g.players[g.currentPlayerIdx]?.usernameKey === currentAccount.usernameKey);
-            const waiting = games.filter(g => g.status === 'playing' && g.players[g.currentPlayerIdx]?.usernameKey !== currentAccount.usernameKey);
+            const yourTurn = games.filter(g => g.status === 'playing' && g.players?.[g.currentPlayerIdx]?.usernameKey === currentAccount.usernameKey);
+            const waiting = games.filter(g => g.status === 'playing' && g.players?.[g.currentPlayerIdx]?.usernameKey !== currentAccount.usernameKey);
             const completed = games.filter(g => g.status === 'gameover');
+
+            document.title = yourTurn.length > 0 ? `(${yourTurn.length}) ${BASE_PAGE_TITLE}` : BASE_PAGE_TITLE;
 
             document.getElementById('your-turn-count').textContent = yourTurn.length;
             document.getElementById('waiting-turn-count').textContent = waiting.length;
@@ -1753,17 +3109,17 @@
             }
 
             const buildCard = (g, badgeText, badgeClass) => {
-                const opponents = g.players.filter(p => p.usernameKey !== currentAccount.usernameKey).map(p => escapeHtml(p.username)).join(', ');
-                const me = g.players.find(p => p.usernameKey === currentAccount.usernameKey);
-                const activePlayer = g.players[g.currentPlayerIdx];
+                const opponents = (g.players || []).filter(p => p.usernameKey !== currentAccount.usernameKey).map(p => escapeHtml(p.username)).join(', ');
+                const me = (g.players || []).find(p => p.usernameKey === currentAccount.usernameKey);
+                const activePlayer = (g.players || [])[g.currentPlayerIdx];
                 const card = document.createElement('div');
-                card.className = 'px-4 py-3.5 flex items-center justify-between hover:bg-stone-50 cursor-pointer transition';
+                card.className = 'px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-stone-50 cursor-pointer transition';
                 card.innerHTML = `
-                    <div>
-                        <p class="font-bold text-stone-800 text-sm">vs. ${opponents}</p>
-                        <p class="text-xs text-stone-500 mt-0.5">Your score: <span class="font-bold text-stone-700">${me?.score ?? 0}</span> • Turn ${g.turnNumber} (${escapeHtml(activePlayer?.username)})</p>
+                    <div class="min-w-0">
+                        <p class="font-bold text-stone-800 text-sm truncate">vs. ${opponents || 'Opponent'}</p>
+                        <p class="text-xs text-stone-500 mt-0.5 truncate">Your score: <span class="font-bold text-stone-700">${me?.score ?? 0}</span> • Turn ${g.turnNumber ?? 1} (${escapeHtml(activePlayer?.username || '')})</p>
                     </div>
-                    <span class="text-xs font-bold px-2.5 py-1 rounded-full ${badgeClass}">${escapeHtml(badgeText)}</span>
+                    <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap ${badgeClass}">${escapeHtml(badgeText)}</span>
                 `;
                 card.onclick = () => openGame(g.id);
                 return card;
@@ -1777,12 +3133,14 @@
 
             completedEl.innerHTML = completed.length ? '' : '<p class="text-stone-400 italic text-sm text-center py-5">No completed games yet.</p>';
             completed.forEach(g => {
-                const sorted = [...g.players].sort((a, b) => b.score - a.score);
-                completedEl.appendChild(buildCard(g, `${sorted[0].username} Won`, 'bg-amber-100 text-amber-800'));
+                const sorted = [...(g.players || [])].sort((a, b) => b.score - a.score);
+                const winnerLabel = sorted[0]?.username ? `${sorted[0].username} Won` : 'Completed';
+                completedEl.appendChild(buildCard(g, winnerLabel, 'bg-amber-100 text-amber-800'));
             });
         }
 
         window.openNewGameModal = function(preselectKey = null) {
+            if (!currentAccount) return;
             const listEl = document.getElementById('new-game-friends-list');
             document.getElementById('new-game-error').classList.add('hidden');
             const friends = currentAccount.friends || [];
@@ -1811,6 +3169,7 @@
         };
 
         window.createAsyncGame = async function() {
+            if (!currentAccount) return;
             const cbs = [...document.querySelectorAll('.ng-friend-cb:checked')];
             const errEl = document.getElementById('new-game-error');
             if (cbs.length < 1 || cbs.length > 3) {
@@ -1864,6 +3223,7 @@
         function openGame(gameId) {
             currentGameId = gameId;
             selectedRackIdx = null;
+            isPlayingTurn = false;
             tempMoveValid = false;
             tempMoveValidationToken++;
             players = [];
@@ -1873,6 +3233,8 @@
             document.getElementById('game-view').classList.add('flex');
             document.getElementById('btn-back-lobby').classList.remove('hidden');
             document.getElementById('tiles-left-badge').classList.remove('hidden');
+            const installBtn = document.getElementById('btn-install-app');
+            if (installBtn) installBtn.classList.add('max-sm:hidden');
 
             // Compute exact square board dimensions once the game view is visible
             requestAnimationFrame(() => {
@@ -1882,6 +3244,7 @@
 
             if (gameUnsubscribe) gameUnsubscribe();
             gameUnsubscribe = onSnapshot(getGameDocRef(gameId), (snap) => {
+                if (!currentAccount) return;
                 if (!snap.exists()) {
                     setStatus('This game could not be found.', true);
                     return;
@@ -1973,15 +3336,204 @@
             const size = Math.max(200, Math.floor(Math.min(w, h)));
             container.style.setProperty('--board-size', `${size}px`);
 
-            // On laptops/desktops, visually align the status bar and rack dock cleanly to the board column
+            // On laptops/desktops, keep zoom at 1x and visually align the dock to the board column
             if (window.innerWidth >= 1024) {
+                resetBoardZoom(false);
                 const colWidth = `${Math.max(size, Math.min(w, 420))}px`;
                 if (statusBanner) statusBanner.style.maxWidth = colWidth;
                 if (dock) dock.style.maxWidth = colWidth;
             } else {
                 if (statusBanner) statusBanner.style.maxWidth = '';
                 if (dock) dock.style.maxWidth = '';
+                clampBoardPan();
+                applyBoardTransform();
+                updateZoomControls();
             }
+        }
+
+        function isMobileZoomEnabled() {
+            return window.innerWidth < 1024;
+        }
+
+        function clampBoardPan() {
+            const stage = document.getElementById('board-stage');
+            const container = document.getElementById('board-container');
+            if (!stage || !container || boardZoom <= 1.001) {
+                boardPanX = 0;
+                boardPanY = 0;
+                return;
+            }
+            const sw = stage.clientWidth;
+            const sh = stage.clientHeight;
+            const bw = container.offsetWidth * boardZoom;
+            const bh = container.offsetHeight * boardZoom;
+            const maxPanX = Math.max(0, (bw - sw) / 2);
+            const maxPanY = Math.max(0, (bh - sh) / 2);
+            boardPanX = Math.max(-maxPanX, Math.min(maxPanX, boardPanX));
+            boardPanY = Math.max(-maxPanY, Math.min(maxPanY, boardPanY));
+        }
+
+        function applyBoardTransform(animate = false) {
+            const container = document.getElementById('board-container');
+            if (!container) return;
+            container.style.transition = animate ? 'transform 0.16s ease-out' : 'none';
+            if (boardZoom <= 1.001) {
+                container.style.transform = '';
+            } else {
+                container.style.transform = `translate(${boardPanX.toFixed(1)}px, ${boardPanY.toFixed(1)}px) scale(${boardZoom.toFixed(3)})`;
+            }
+        }
+
+        function updateZoomControls() {
+            const outBtn = document.getElementById('btn-zoom-out');
+            const inBtn = document.getElementById('btn-zoom-in');
+            const resetBtn = document.getElementById('btn-zoom-reset');
+            if (resetBtn) {
+                const label = Math.abs(boardZoom - Math.round(boardZoom)) < 0.05
+                    ? `${Math.round(boardZoom)}×`
+                    : `${boardZoom.toFixed(1)}×`;
+                resetBtn.textContent = label;
+                resetBtn.classList.toggle('text-emerald-700', boardZoom > 1.01);
+                resetBtn.classList.toggle('bg-emerald-50/90', boardZoom > 1.01);
+            }
+            if (outBtn) outBtn.disabled = boardZoom <= MIN_BOARD_ZOOM + 0.01;
+            if (inBtn) inBtn.disabled = boardZoom >= MAX_BOARD_ZOOM - 0.01;
+        }
+
+        function setBoardZoom(nextZoom, anchorClientX = null, anchorClientY = null, animate = false) {
+            const stage = document.getElementById('board-stage');
+            const clamped = Math.max(MIN_BOARD_ZOOM, Math.min(MAX_BOARD_ZOOM, nextZoom));
+            const oldZoom = boardZoom;
+
+            if (stage && anchorClientX !== null && anchorClientY !== null && oldZoom > 0) {
+                const rect = stage.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                const ox = anchorClientX - cx;
+                const oy = anchorClientY - cy;
+                const ratio = clamped / oldZoom;
+                boardPanX = ox - (ox - boardPanX) * ratio;
+                boardPanY = oy - (oy - boardPanY) * ratio;
+            }
+
+            boardZoom = clamped;
+            clampBoardPan();
+            applyBoardTransform(animate);
+            updateZoomControls();
+        }
+
+        function zoomBoardBy(delta) {
+            if (!isMobileZoomEnabled()) return;
+            setBoardZoom(boardZoom + delta, null, null, true);
+        }
+
+        function resetBoardZoom(animate = true) {
+            boardZoom = 1;
+            boardPanX = 0;
+            boardPanY = 0;
+            boardPanState = null;
+            boardPinchState = null;
+            applyBoardTransform(animate);
+            updateZoomControls();
+        }
+
+        function initBoardZoomControls() {
+            const stage = document.getElementById('board-stage');
+            if (!stage) return;
+
+            // Two-finger pinch-to-zoom & pan strictly inside the board viewport
+            stage.addEventListener('touchstart', (e) => {
+                if (!isMobileZoomEnabled()) return;
+                if (e.touches.length >= 2) {
+                    // Cancel any active single-tile drag so pinching takes priority cleanly
+                    cleanupDragState();
+                    boardPanState = null;
+                    const t1 = e.touches[0];
+                    const t2 = e.touches[1];
+                    boardPinchState = {
+                        startDist: Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)),
+                        startZoom: boardZoom,
+                        lastMidX: (t1.clientX + t2.clientX) / 2,
+                        lastMidY: (t1.clientY + t2.clientY) / 2
+                    };
+                }
+            }, { passive: false });
+
+            stage.addEventListener('touchmove', (e) => {
+                if (!isMobileZoomEnabled() || !boardPinchState || e.touches.length < 2) return;
+                if (e.cancelable) e.preventDefault();
+                const t1 = e.touches[0];
+                const t2 = e.touches[1];
+                const dist = Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+                const midX = (t1.clientX + t2.clientX) / 2;
+                const midY = (t1.clientY + t2.clientY) / 2;
+
+                // Pan by midpoint drift, then zoom anchored to the current midpoint
+                boardPanX += midX - boardPinchState.lastMidX;
+                boardPanY += midY - boardPinchState.lastMidY;
+                boardPinchState.lastMidX = midX;
+                boardPinchState.lastMidY = midY;
+
+                const targetZoom = boardPinchState.startZoom * (dist / boardPinchState.startDist);
+                setBoardZoom(targetZoom, midX, midY, false);
+                lastPanEndTime = Date.now();
+            }, { passive: false });
+
+            const endPinch = (e) => {
+                if (boardPinchState && e.touches.length < 2) {
+                    boardPinchState = null;
+                    lastPanEndTime = Date.now();
+                    if (boardZoom < 1.05) {
+                        resetBoardZoom(true);
+                    }
+                }
+            };
+            stage.addEventListener('touchend', endPinch);
+            stage.addEventListener('touchcancel', endPinch);
+
+            // Single-finger / pointer pan when zoomed in (ignores temp tiles so dragging them still works)
+            stage.addEventListener('pointerdown', (e) => {
+                if (!isMobileZoomEnabled() || boardZoom <= 1.01 || boardPinchState) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                if (e.target.closest('.tile-board.is-temp')) return;
+
+                boardPanState = {
+                    pointerId: e.pointerId,
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    lastX: e.clientX,
+                    lastY: e.clientY,
+                    started: false
+                };
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!boardPanState || e.pointerId !== boardPanState.pointerId || boardPinchState) return;
+                const totalDist = Math.hypot(e.clientX - boardPanState.startX, e.clientY - boardPanState.startY);
+                if (!boardPanState.started) {
+                    if (totalDist <= 6) return;
+                    boardPanState.started = true;
+                }
+                if (e.cancelable) e.preventDefault();
+                boardPanX += e.clientX - boardPanState.lastX;
+                boardPanY += e.clientY - boardPanState.lastY;
+                boardPanState.lastX = e.clientX;
+                boardPanState.lastY = e.clientY;
+                clampBoardPan();
+                applyBoardTransform(false);
+            }, { passive: false });
+
+            const endPan = (e) => {
+                if (!boardPanState || e.pointerId !== boardPanState.pointerId) return;
+                if (boardPanState.started) {
+                    lastPanEndTime = Date.now();
+                }
+                boardPanState = null;
+            };
+            window.addEventListener('pointerup', endPan);
+            window.addEventListener('pointercancel', endPan);
+
+            updateZoomControls();
         }
 
         async function syncTurnToCloud(updates) {
@@ -2063,14 +3615,42 @@
         async function isValidDictionaryWord(word) {
             const w = word.toUpperCase();
             if (wordValidityCache.has(w)) return wordValidityCache.get(w);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 6000);
             try {
-                const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w.toLowerCase())}`);
-                const valid = res.ok;
-                wordValidityCache.set(w, valid);
-                return valid;
+                const res = await fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(w.toLowerCase())}`, {
+                    signal: controller.signal
+                });
+                if (res.ok) {
+                    wordValidityCache.set(w, true);
+                    return true;
+                }
+                if (res.status === 404) {
+                    wordValidityCache.set(w, false);
+                    return false;
+                }
+                // Treat rate limits or server errors as temporarily unverifiable
+                return null;
             } catch (err) {
                 console.error("Dictionary check failed:", err);
-                return false;
+                return null;
+            } finally {
+                clearTimeout(timeoutId);
+            }
+        }
+
+        function initBlankPicker() {
+            const container = document.getElementById('blank-letters');
+            if (!container) return;
+            container.innerHTML = '';
+            for (let i = 65; i <= 90; i++) {
+                const ch = String.fromCharCode(i);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = ch;
+                btn.className = 'aspect-square rounded-xl bg-amber-50 hover:bg-emerald-100 active:scale-95 border border-amber-200 hover:border-emerald-400 font-extrabold text-stone-800 text-base flex items-center justify-center shadow-sm transition';
+                btn.onclick = () => confirmBlankLetter(ch);
+                container.appendChild(btn);
             }
         }
 
@@ -2078,7 +3658,9 @@
             if (appInitialized) return;
             appInitialized = true;
             initBlankPicker();
+            initPwa();
             renderEmptyBoard();
+            initBoardZoomControls();
             restoreSession();
 
             const stage = document.getElementById('board-stage');
@@ -2090,17 +3672,8 @@
             if (window.visualViewport) {
                 window.visualViewport.addEventListener('resize', fitBoard);
             }
-        }
-
-        function initBlankPicker() {
-            const container = document.getElementById('blank-letters');
-            container.innerHTML = '';
-            'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter => {
-                const btn = document.createElement('button');
-                btn.textContent = letter;
-                btn.className = 'h-10 rounded-lg bg-amber-100 hover:bg-amber-200 text-stone-800 font-bold border border-amber-300 transition';
-                btn.onclick = () => confirmBlankLetter(letter);
-                container.appendChild(btn);
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'visible') updateNotificationUI();
             });
         }
 
@@ -2302,8 +3875,83 @@
                 });
             });
         }
+
         // --- Interaction Handlers (Tap + Pointer Drag & Drop) ---
+        function stopDragAutoPan() {
+            if (dragAutoPanRaf !== null) {
+                cancelAnimationFrame(dragAutoPanRaf);
+                dragAutoPanRaf = null;
+            }
+        }
+
+        function updateDragTargetHighlight() {
+            if (!dragState || !dragState.started) return;
+            const ghostX = dragState.lastX;
+            const ghostY = dragState.lastY + dragState.offsetY;
+            clearDragHighlights();
+            const target = getBoardCellFromPoint(ghostX, ghostY);
+            if (target) {
+                const isSameOrigin = dragState.source === 'board' && target.r === dragState.r && target.c === dragState.c;
+                if (!board[target.r][target.c] || isSameOrigin) {
+                    const boardEl = document.getElementById('board');
+                    const cellEl = boardEl?.children[target.r * BOARD_SIZE + target.c];
+                    if (cellEl && !isSameOrigin) cellEl.classList.add('drag-over');
+                }
+            } else if (dragState.source === 'board' && isPointInRack(dragState.lastX, dragState.lastY)) {
+                const rackEl = document.getElementById('rack');
+                if (rackEl) rackEl.classList.add('drag-over-rack');
+            }
+        }
+
+        function stepDragAutoPan() {
+            dragAutoPanRaf = null;
+            if (!dragState || !dragState.started || !isMobileZoomEnabled() || boardZoom <= 1.01) return;
+            const stage = document.getElementById('board-stage');
+            if (!stage) return;
+
+            const sRect = stage.getBoundingClientRect();
+            const gx = dragState.lastX;
+            const gy = dragState.lastY + dragState.offsetY;
+            const edge = 30;
+            const speed = 5.5;
+            let dx = 0;
+            let dy = 0;
+
+            const nearRack = isPointInRack(dragState.lastX, dragState.lastY);
+            const horizontallyInStage = gx >= sRect.left - 12 && gx <= sRect.right + 12;
+            const verticallyInStage = gy >= sRect.top - 12 && gy <= sRect.bottom + 12;
+
+            if (verticallyInStage && !nearRack) {
+                if (gx >= sRect.left && gx < sRect.left + edge) dx = speed;
+                else if (gx <= sRect.right && gx > sRect.right - edge) dx = -speed;
+            }
+            if (horizontallyInStage && !nearRack) {
+                if (gy >= sRect.top && gy < sRect.top + edge) dy = speed;
+                else if (gy <= sRect.bottom && gy > sRect.bottom - edge && dragState.lastY < sRect.bottom) dy = -speed;
+            }
+
+            if (dx !== 0 || dy !== 0) {
+                const prevX = boardPanX;
+                const prevY = boardPanY;
+                boardPanX += dx;
+                boardPanY += dy;
+                clampBoardPan();
+                if (boardPanX !== prevX || boardPanY !== prevY) {
+                    applyBoardTransform(false);
+                    updateDragTargetHighlight();
+                }
+            }
+            dragAutoPanRaf = requestAnimationFrame(stepDragAutoPan);
+        }
+
+        function ensureDragAutoPan() {
+            if (dragAutoPanRaf === null && isMobileZoomEnabled() && boardZoom > 1.01) {
+                dragAutoPanRaf = requestAnimationFrame(stepDragAutoPan);
+            }
+        }
+
         function cleanupDragState() {
+            stopDragAutoPan();
             if (!dragState) return;
             window.removeEventListener('pointermove', onTilePointerMove);
             window.removeEventListener('pointerup', onTilePointerUp);
@@ -2327,12 +3975,24 @@
         function getBoardCellFromPoint(clientX, clientY) {
             const boardEl = document.getElementById('board');
             if (!boardEl) return null;
+
+            // Ensure zoomed-in clipped board regions behind header/rack cannot capture drops
+            const stageEl = document.getElementById('board-stage');
+            if (stageEl) {
+                const sRect = stageEl.getBoundingClientRect();
+                if (clientX < sRect.left || clientX > sRect.right || clientY < sRect.top || clientY > sRect.bottom) {
+                    return null;
+                }
+            }
+
             const rect = boardEl.getBoundingClientRect();
             const styles = getComputedStyle(boardEl);
-            const padL = parseFloat(styles.paddingLeft) || 0;
-            const padR = parseFloat(styles.paddingRight) || 0;
-            const padT = parseFloat(styles.paddingTop) || 0;
-            const padB = parseFloat(styles.paddingBottom) || 0;
+            const scaleX = boardEl.offsetWidth > 0 ? rect.width / boardEl.offsetWidth : 1;
+            const scaleY = boardEl.offsetHeight > 0 ? rect.height / boardEl.offsetHeight : 1;
+            const padL = (parseFloat(styles.paddingLeft) || 0) * scaleX;
+            const padR = (parseFloat(styles.paddingRight) || 0) * scaleX;
+            const padT = (parseFloat(styles.paddingTop) || 0) * scaleY;
+            const padB = (parseFloat(styles.paddingBottom) || 0) * scaleY;
             const innerW = rect.width - padL - padR;
             const innerH = rect.height - padT - padB;
             if (innerW <= 0 || innerH <= 0) return null;
@@ -2363,7 +4023,8 @@
         function createDragGhost(tile, pointerX, pointerY, offsetY) {
             const boardEl = document.getElementById('board');
             const approxCell = boardEl ? boardEl.getBoundingClientRect().width / BOARD_SIZE : 32;
-            const size = Math.max(44, Math.min(58, Math.round(approxCell * 1.45)));
+            const multiplier = boardZoom > 1.05 ? 1.15 : 1.4;
+            const size = Math.max(42, Math.min(60, Math.round(approxCell * multiplier)));
 
             const ghost = document.createElement('div');
             ghost.className = 'tile-drag-ghost';
@@ -2399,6 +4060,8 @@
                     pointerType: e.pointerType,
                     startX: e.clientX,
                     startY: e.clientY,
+                    lastX: e.clientX,
+                    lastY: e.clientY,
                     offsetY,
                     started: false,
                     ghostEl: null
@@ -2423,6 +4086,8 @@
             }
 
             if (e.cancelable) e.preventDefault();
+            dragState.lastX = e.clientX;
+            dragState.lastY = e.clientY;
             const ghostX = e.clientX;
             const ghostY = e.clientY + dragState.offsetY;
             if (dragState.ghostEl) {
@@ -2430,19 +4095,8 @@
                 dragState.ghostEl.style.top = `${ghostY}px`;
             }
 
-            clearDragHighlights();
-            const target = getBoardCellFromPoint(ghostX, ghostY);
-            if (target) {
-                const isSameOrigin = dragState.source === 'board' && target.r === dragState.r && target.c === dragState.c;
-                if (!board[target.r][target.c] || isSameOrigin) {
-                    const boardEl = document.getElementById('board');
-                    const cellEl = boardEl?.children[target.r * BOARD_SIZE + target.c];
-                    if (cellEl && !isSameOrigin) cellEl.classList.add('drag-over');
-                }
-            } else if (dragState.source === 'board' && isPointInRack(e.clientX, e.clientY)) {
-                const rackEl = document.getElementById('rack');
-                if (rackEl) rackEl.classList.add('drag-over-rack');
-            }
+            updateDragTargetHighlight();
+            ensureDragAutoPan();
         }
 
         function onTilePointerUp(e) {
@@ -2535,7 +4189,7 @@
         }
 
         function onBoardCellClick(r, c) {
-            if (Date.now() - lastDragEndTime < 250) return;
+            if (Date.now() - lastDragEndTime < 250 || Date.now() - lastPanEndTime < 250) return;
             if (lastTileTapCell && lastTileTapCell.r === r && lastTileTapCell.c === c && Date.now() < lastTileTapCell.until) {
                 return;
             }
@@ -2585,6 +4239,7 @@
             selectedRackIdx = null;
             document.getElementById('blank-modal').classList.add('hidden');
             document.getElementById('blank-modal').classList.remove('flex');
+            setStatus('Tap "Play Word" when finished, or tap a placed tile to return it.');
             renderAll();
         }
 
@@ -2790,22 +4445,29 @@
 
             Promise.all(res.words.map(w => isValidDictionaryWord(w.word))).then(results => {
                 if (token !== tempMoveValidationToken) return;
-                const allValid = results.every(Boolean);
-                tempMoveValid = allValid;
-                if (allValid) {
+                const invalidIdx = results.findIndex(v => v === false);
+                const hasNetworkIssue = results.some(v => v === null);
+
+                if (invalidIdx !== -1) {
+                    tempMoveValid = false;
+                    badge.textContent = `"${res.words[invalidIdx].word}" invalid`;
+                    badge.className = 'shrink-0 bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap';
+                } else if (hasNetworkIssue) {
+                    tempMoveValid = false;
+                    badge.textContent = 'Dictionary offline';
+                    badge.className = 'shrink-0 bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap';
+                } else {
+                    tempMoveValid = true;
                     badge.textContent = `+${res.totalScore} pts`;
                     badge.className = 'shrink-0 bg-emerald-100 text-emerald-800 font-bold px-2 py-0.5 rounded-full text-[11px] tabular-nums whitespace-nowrap';
                     document.querySelectorAll('.tile-board.is-temp').forEach(el => el.classList.add('is-valid-word'));
-                } else {
-                    const invalidIdx = results.findIndex(v => !v);
-                    badge.textContent = `"${res.words[invalidIdx].word}" invalid`;
-                    badge.className = 'shrink-0 bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full text-[11px] whitespace-nowrap';
                 }
             });
         }
 
         // --- Turn Actions ---
         async function playTurn() {
+            if (isPlayingTurn) return;
             if (!isMyTurn()) {
                 setStatus(`Waiting for ${players[currentPlayerIdx]?.name || 'opponent'}'s turn.`, true);
                 return;
@@ -2816,53 +4478,62 @@
                 return;
             }
 
-            setStatus('Checking dictionary...');
-            for (const w of res.words) {
-                const ok = await isValidDictionaryWord(w.word);
-                if (!ok) {
-                    setStatus(`"${w.word}" is not a valid English Scrabble word.`, true);
+            isPlayingTurn = true;
+            try {
+                setStatus('Checking dictionary...');
+                for (const w of res.words) {
+                    const ok = await isValidDictionaryWord(w.word);
+                    if (ok === null) {
+                        setStatus(`Could not reach the dictionary to verify "${w.word}". Check your connection and try again.`, true);
+                        return;
+                    }
+                    if (!ok) {
+                        setStatus(`"${w.word}" is not a valid English Scrabble word.`, true);
+                        return;
+                    }
+                }
+
+                const player = players[currentPlayerIdx];
+                const temps = getTempTiles();
+
+                // Commit tiles permanently
+                temps.forEach(({ r, c }) => {
+                    board[r][c].isTemp = false;
+                });
+
+                player.score += res.totalScore;
+                isFirstMove = false;
+                consecutivePasses = 0;
+
+                const wordLabels = res.words.map(w => w.word).join(', ');
+                history.push({
+                    player: player.name,
+                    playerKey: player.usernameKey,
+                    detail: `${wordLabels}${res.isBingo ? ' (BINGO!)' : ''}`,
+                    points: res.totalScore,
+                    words: res.words.map(w => ({ word: w.word, score: w.score })),
+                    tilesPlaced: temps.length,
+                    isBingo: res.isBingo,
+                    turnNumber
+                });
+
+                // Persist latest stats summary snapshot for the player who moved
+                const projectedGames = allGamesCache.map(g => g.id === currentGameId ? { ...g, history: [...history], players } : g);
+                syncUserStatsSnapshot(player.usernameKey, player.name, projectedGames);
+
+                // Refill rack
+                drawTiles(player, 7 - player.rack.length);
+
+                // Check end game: empty rack & empty bag
+                if (player.rack.length === 0 && tileBag.length === 0) {
+                    endGame(currentPlayerIdx);
                     return;
                 }
+
+                advanceTurn(`${player.name} scored +${res.totalScore} with ${wordLabels}!`);
+            } finally {
+                isPlayingTurn = false;
             }
-
-            const player = players[currentPlayerIdx];
-            const temps = getTempTiles();
-
-            // Commit tiles permanently
-            temps.forEach(({ r, c }) => {
-                board[r][c].isTemp = false;
-            });
-
-            player.score += res.totalScore;
-            isFirstMove = false;
-            consecutivePasses = 0;
-
-            const wordLabels = res.words.map(w => w.word).join(', ');
-            history.push({
-                player: player.name,
-                playerKey: player.usernameKey,
-                detail: `${wordLabels}${res.isBingo ? ' (BINGO!)' : ''}`,
-                points: res.totalScore,
-                words: res.words.map(w => ({ word: w.word, score: w.score })),
-                tilesPlaced: temps.length,
-                isBingo: res.isBingo,
-                turnNumber
-            });
-
-            // Persist latest stats summary snapshot for the player who moved
-            const projectedGames = allGamesCache.map(g => g.id === currentGameId ? { ...g, history: [...history], players } : g);
-            syncUserStatsSnapshot(player.usernameKey, player.name, projectedGames);
-
-            // Refill rack
-            drawTiles(player, 7 - player.rack.length);
-
-            // Check end game: empty rack & empty bag
-            if (player.rack.length === 0 && tileBag.length === 0) {
-                endGame(currentPlayerIdx);
-                return;
-            }
-
-            advanceTurn(`${player.name} scored +${res.totalScore} with ${wordLabels}!`);
         }
 
         function passTurn() {
@@ -3079,6 +4750,8 @@
         window.passTurn = passTurn;
         window.cancelBlankSelection = cancelBlankSelection;
         window.fitBoard = fitBoard;
+        window.zoomBoardBy = zoomBoardBy;
+        window.resetBoardZoom = resetBoardZoom;
 
         // Boot reliably whether module runs before or after DOMContentLoaded/load
         if (document.readyState === 'loading') {
